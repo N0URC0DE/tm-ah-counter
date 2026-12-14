@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ah-Counter</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='78' font-size='88'>👂</text></svg>">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css?v=1">
+    <script src="i18n.js?v=1"></script>
+    <script src="theme.js?v=1"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 data-i18n="app.name">Ah-Counter</h1>
+            <div class="header-actions">
+                <a id="timer-link" class="btn-header btn-icon" href="#" target="_blank" rel="noopener noreferrer">⏱</a>
+                <button id="brief-btn" class="btn-header btn-icon" type="button">🗣</button>
+                <button id="install-btn" class="btn-header btn-icon" type="button" hidden>⬇</button>
+                <button id="help-btn" class="btn-header btn-icon" type="button">?</button>
+                <button id="lang-btn" class="btn-header btn-lang" type="button">ع</button>
+                <button id="theme-btn" class="btn-header btn-icon" type="button">◐</button>
+            </div>
+        </header>
+        <p id="install-hint" class="install-hint" hidden>
+            <span data-i18n="install.hint">To install on iPhone or iPad: tap the Share button, then Add to Home Screen.</span>
+        </p>
+
+        <main class="main-content">
+            <nav class="views" id="views">
+                <button type="button" class="view-tab is-active" data-view="count" data-i18n="nav.count">Count</button>
+                <button type="button" class="view-tab" data-view="setup" data-i18n="nav.setup">Setup</button>
+                <button type="button" class="view-tab" data-view="report" data-i18n="nav.report">Report</button>
+            </nav>
+
+            <!-- 1. Counting: the only screen used while listening -->
+            <section id="view-count" class="view">
+                <p id="count-empty" class="empty-message" hidden data-i18n="count.empty">Add the speakers in Setup, then come back here.</p>
+
+                <div id="count-live" class="count-live">
+                    <div class="speaker-bar">
+                        <button type="button" id="prev-speaker" class="btn-step" aria-label="Previous speaker">‹</button>
+                        <div class="speaker-now">
+                            <span class="speaker-position" id="speaker-position"></span>
+                            <span class="speaker-name" id="speaker-name"></span>
+                        </div>
+                        <button type="button" id="next-speaker" class="btn-step" aria-label="Next speaker">›</button>
+                    </div>
+
+                    <div class="word-grid" id="word-grid"></div>
+
+                    <button type="button" id="undo-btn" class="btn btn-undo">
+                        <span data-i18n="count.undo">Undo</span>
+                        <small id="undo-what"></small>
+                    </button>
+
+                    <p class="speaker-total">
+                        <span data-i18n="count.total">Total for this speaker</span>
+                        <b id="speaker-total">0</b>
+                    </p>
+                </div>
+            </section>
+
+            <!-- 2. Setup: speakers and the buttons that will be tapped -->
+            <section id="view-setup" class="view" hidden>
+                <div class="setup-block" id="setup-speakers">
+                    <div class="section-head">
+                        <h2 data-i18n="setup.speakers">Speakers</h2>
+                        <span class="record-count" id="speaker-count"></span>
+                    </div>
+                    <div class="add-row">
+                        <input type="text" id="speaker-input" maxlength="40" data-i18n-placeholder="setup.speakerPlaceholder">
+                        <button type="button" id="add-speaker" class="btn btn-primary btn-small" data-i18n="setup.add">Add</button>
+                    </div>
+                    <ul class="row-list" id="speaker-list"></ul>
+                </div>
+
+                <div class="setup-block" id="setup-words">
+                    <div class="section-head">
+                        <h2 data-i18n="setup.words">Filler words</h2>
+                        <span class="record-count" id="word-count"></span>
+                    </div>
+                    <p class="block-note" data-i18n="setup.wordsNote">These are the buttons on the counting screen, in this order.</p>
+                    <div class="add-row">
+                        <input type="text" id="word-input" maxlength="24" data-i18n-placeholder="setup.wordPlaceholder">
+                        <button type="button" id="add-word" class="btn btn-primary btn-small" data-i18n="setup.add">Add</button>
+                    </div>
+                    <ul class="row-list" id="word-list"></ul>
+                </div>
+
+                <div class="setup-block">
+                    <h2 data-i18n="setup.meeting">Meeting</h2>
+                    <button type="button" id="reset-meeting" class="btn btn-secondary" data-i18n="setup.newMeeting">New meeting</button>
+                </div>
+            </section>
+
+            <!-- 3. Report: numbers only, grouped by word, collapsed -->
+            <section id="view-report" class="view" hidden>
+                <div class="section-head">
+                    <h2 data-i18n="report.title">Report</h2>
+                    <span class="record-count" id="report-total"></span>
+                </div>
+                <p class="block-note" data-i18n="report.note">Tap a word to see who used it.</p>
+                <div class="report-list" id="report-list"></div>
+
+                <div class="setup-block" id="report-private">
+                    <h2 data-i18n="report.oneSpeaker">One speaker</h2>
+                    <p class="block-note" data-i18n="report.oneSpeakerNote">Their own full breakdown, to show them in private.</p>
+                    <select id="report-speaker"></select>
+                    <ul class="row-list" id="report-speaker-list"></ul>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2026 <a class="footer-link" href="https://nourcode.com/" target="_blank" rel="noopener noreferrer">NourCode</a></p>
+        </footer>
+    </div>
+
+    <!-- Asked before anything is removed, saying what goes with it -->
+    <dialog id="confirm" class="confirm" aria-labelledby="confirm-title">
+        <h3 class="confirm-title" id="confirm-title"></h3>
+        <p class="confirm-text" id="confirm-text"></p>
+        <div class="confirm-actions">
+            <button type="button" id="confirm-cancel" class="btn btn-secondary btn-small" data-i18n="confirm.cancel">Cancel</button>
+            <button type="button" id="confirm-ok" class="btn btn-danger btn-small" data-i18n="confirm.remove">Remove</button>
+        </div>
+    </dialog>
+
+    <!-- First-visit walkthrough -->
+    <dialog id="tour" class="tour" aria-labelledby="tour-title" aria-describedby="tour-text">
+        <div class="tour-spotlight" id="tour-spotlight"></div>
+        <div class="tour-card" id="tour-card">
+            <p class="tour-step" id="tour-step"></p>
+            <h3 class="tour-title" id="tour-title"></h3>
+            <div class="tour-text" id="tour-text"></div>
+            <div class="tour-actions">
+                <button type="button" class="tour-skip" id="tour-skip" data-i18n="tour.skip">Skip</button>
+                <button type="button" class="btn btn-secondary btn-small" id="tour-back" data-i18n="tour.back">Back</button>
+                <button type="button" class="btn btn-primary btn-small" id="tour-next" data-i18n="tour.next">Next</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- What the Ah-Counter tells the room when the role is introduced -->
+    <dialog id="briefing" class="briefing" aria-labelledby="briefing-title">
+        <button type="button" class="briefing-close" id="briefing-close" aria-label="Close">✕</button>
+        <div class="briefing-slide">
+            <p class="briefing-step" id="briefing-step"></p>
+            <h2 class="briefing-title" id="briefing-title"></h2>
+            <div class="briefing-body" id="briefing-body"></div>
+        </div>
+        <div class="briefing-nav">
+            <button type="button" class="btn btn-secondary" id="briefing-back" data-i18n="tour.back">Back</button>
+            <button type="button" class="btn btn-primary" id="briefing-next" data-i18n="tour.next">Next</button>
+        </div>
+    </dialog>
+
+    <script src="app.js?v=1"></script>
+    <script src="briefing.js?v=1"></script>
+    <script src="tour.js?v=1"></script>
+</body>
+</html>

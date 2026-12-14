@@ -1,0 +1,220 @@
+# Ah-Counter – Project Guidelines
+
+## Project Overview
+
+A vanilla JavaScript web app for the Toastmasters **Ah-Counter** role: tally
+filler words per speaker during a meeting and read the numbers out at the end.
+No framework, no build step, no backend.
+
+**Status:** Complete — counting, setup, report, two languages, offline install.
+**Companion app:** the Toastmasters Timer. They are separate apps that only
+link to each other; nothing is shared between them.
+
+---
+
+## The one hard requirement
+
+The Ah-Counter is **listening**, not reading. Every decision on the counting
+screen serves one thing: a tap must land correctly without looking.
+
+- Nine tiles fit one 375px screen without scrolling, at 84px tall.
+- A tap never rebuilds the grid, so a button cannot move under a thumb
+  mid-press (`updateCounts()` changes only the numbers).
+- Undo is exact, not approximate.
+- Nothing on that screen opens a dialog, and no destructive control lives there.
+
+---
+
+## Tech Stack
+
+- **HTML5 + CSS3 + vanilla JS** – no dependencies at all
+- **localStorage** – all persistence
+- **Service worker** – offline and installable
+- **No audio.** Deliberately: the app must never make a sound during a speech.
+
+---
+
+## File Structure
+
+```
+ah-counter/
+├── index.html           # All markup for the three screens and the dialogs
+├── styles.css           # All styling, light and dark
+├── app.js               # Meeting state, counting, setup, report
+├── i18n.js              # Language, loaded in <head> before first paint
+├── theme.js             # Light/dark choice, loaded in <head>
+├── tour.js              # First-visit walkthrough, replayed from the ? button
+├── briefing.js          # What the Ah-Counter tells the room
+├── sw.js                # Service worker: offline support
+├── manifest.webmanifest # Install-as-app metadata
+├── icons/               # 192, 512, maskable 512, apple-touch 180
+├── README.md            # User documentation
+└── CLAUDE.md            # This file
+```
+
+---
+
+## Architecture & Key Decisions
+
+### Layout
+- **No breakpoints.** `.container` is a fixed 560px column, centred, so a laptop
+  shows exactly what a phone shows. Don't reintroduce `@media (max-width: …)`
+  layout rules.
+- The word grid is a **fixed 3 columns** for the same reason: `auto-fit` would
+  be a breakpoint in disguise and would change the tile positions between
+  devices — the thing muscle memory depends on.
+- RTL is done with **logical properties** (`padding-inline-start`,
+  `inset-inline-end`, `text-align: start`), never left/right pairs.
+
+### Three screens, one page
+`showView()` toggles `hidden` on `#view-count` / `#view-setup` / `#view-report`
+and marks the tab. A meeting with no speakers opens on **Setup**, since there is
+nothing to do on the counting screen yet.
+
+### Language (`i18n.js`)
+- Loaded in `<head>` **before** `theme.js` and before any paint: it sets `lang`
+  and `dir` on `<html>`, so Arabic never flashes left-to-right.
+- `localStorage` key `ahcounter_lang` (absent = English, the source language).
+- Static text comes from `data-i18n` / `data-i18n-placeholder` attributes, so
+  every string has one home. Dynamic text calls `I18N.t(key, vars)`.
+- `I18N.onChange()` redraws labels only. **Counts are never touched by a
+  language change** — `renderCount/Setup/Report` read the same state.
+- `theme.js` takes its button labels from `I18N` and re-applies on change.
+- The speaker arrows are `‹` and `›`, which are **Unicode-mirrored characters**:
+  the browser flips them itself in RTL. Swapping them in code flips them back —
+  don't.
+
+### Theme (`theme.js`)
+Auto (follows the device, live) → Light → Dark, cycled by the header's round
+button, saved in `ahcounter_theme` (absent = Auto). It sets `data-theme` on
+`<html>` before first paint, so dark styles are written as
+`:root[data-theme="dark"] …`, never `@media (prefers-color-scheme)`.
+
+### Offline / install (`sw.js`)
+Precaches the app shell, then serves **network-first with a 3s timeout** falling
+back to the cache, so a deploy shows up on the next visit. Cache keys drop the
+`?v=` query (one entry per file). Bump `CACHE` only when `SHELL` changes, and
+add any new file the page needs offline to `SHELL`.
+
+### Walkthrough (`tour.js`)
+A step's `target` is a **list of selectors**: the first visible one is
+spotlighted. On a first visit there are no speakers, so the counting screen is
+empty — its own tab stands in for it, and all 7 steps are always shown. Steps
+are rebuilt on each start, so they follow the current language.
+
+### Briefing (`briefing.js`)
+Four slides for the meeting introduction: what the role is, what gets counted,
+**today's actual buttons** (read live from `state.words`), and what happens at
+the end. Arrow keys and space page through it for a clicker. Rebuilt on each
+open, so the words and the language are current.
+
+---
+
+## Data model
+
+One record in `localStorage` under `ahcounter_meeting`:
+
+```js
+{
+  speakers: [{ id, name }],            // meeting order
+  words:    [{ id, en, ar, custom }],  // button order
+  counts:   { [speakerId]: { [wordId]: n } },
+  taps:     [{ speakerId, wordId }],   // ordered; undo pops the last
+  currentSpeakerId,
+  startedAt
+}
+```
+
+- `counts` is the fast read; `taps` is the history that makes undo exact. They
+  are kept in step by `tapWord()` and `undoLastTap()` — nothing else writes both.
+- **Built-in words carry both labels** and follow the language. A word the user
+  types is one string stored in `en` and `ar` alike, shown as typed either way.
+- `readMeeting()` is the only reader. It survives corrupted JSON, drops counts
+  and taps that point at speakers or words no longer there, and falls back to a
+  usable meeting rather than leaving the app broken mid-meeting.
+- Other keys: `ahcounter_lang`, `ahcounter_theme`, `ahcounter_tour_seen`.
+
+---
+
+## Invariants
+
+- **Every tap writes to storage immediately.** A refresh or a locked phone
+  mid-meeting loses nothing.
+- **Undo is driven by `taps`,** so it removes exactly the last tap — across a
+  speaker switch and across a refresh. When the tap belonged to an earlier
+  speaker, the app moves back to them *and saves that*, so a refresh lands where
+  the screen already is.
+- Switching speakers, theme or language never mutates counts.
+- Removing a speaker or a word asks first and says what data goes with it
+  (`askConfirm()`); Escape counts as No.
+- Counts are integers, never negative (`addCount()` clamps and deletes zeros).
+- Speaker names and custom words reach the page through `textContent` only.
+- The app plays no sound in any state.
+
+---
+
+## Working Instructions (Do Not Violate)
+
+⛔ **NEVER push to GitHub.** User handles all deployment.
+⛔ **NO Claude attribution** in commits, PRs or tracked files.
+✅ **Commit locally** for history.
+✅ **Version numbers** – `?v=N` query params in `index.html` for cache busting
+during development.
+ℹ️ **Favicon** – 👂 emoji as an inline SVG data URI in `index.html` (no file).
+
+---
+
+## How to Run
+
+```bash
+cd ah-counter && python3 -m http.server 8010
+```
+
+Then <http://127.0.0.1:8010>. The service worker needs a server (or HTTPS); the
+rest of the app works from `file://`.
+
+---
+
+## Testing Checklist
+
+- [✓] Taps register reliably on a 375px phone; all nine tiles on screen at once
+- [✓] Undo removes the last tap, including the tap made before a speaker switch,
+      and the speaker it returns to survives a refresh
+- [✓] Refresh mid-meeting restores speakers, words, counts and current speaker
+- [✓] Report rows are collapsed by default; totals match the sum of their rows
+- [✓] Speaker names and custom words render as literal text, never as HTML
+- [✓] Language toggle: Arabic fully RTL, English fully LTR, choice survives reload
+- [✓] Language switch keeps all counts
+- [✓] Speaker arrows point the right way in both directions
+- [✓] Removing a speaker or word, and New meeting, confirm first and say what goes
+- [✓] New meeting clears counts and taps, keeps speakers and words
+- [✓] Theme: Auto follows the device on load; Light/Dark survives reload
+- [✓] Same layout on a 375px phone and an 800px window (no breakpoints)
+- [✓] Walkthrough shows all 7 steps on a first visit with no speakers yet
+- [✓] Briefing: four slides, live word list, arrow keys page through
+- [✓] The app plays no sound in any state
+- [✓] The Timer link opens the Timer app
+- [✓] Works offline after one online visit — the worker registers, precaches all
+      13 shell entries, and the app loads with the server stopped (checked in
+      Chrome; service workers do not register in the in-app browser preview,
+      where the Timer app fails the same way, so test this in a real browser)
+- [ ] Install on a real Android phone and iPhone
+
+---
+
+## Common Customizations
+
+### Change the default words
+`BUILT_IN_WORDS` at the top of `app.js`. Each needs `id`, `en` and `ar`.
+
+### Change where the Timer link goes
+`TIMER_URL` at the top of `app.js`.
+
+### Add a language
+Add its code to `LANGS` and `DIR` in `i18n.js`, a label in `OTHER_LABEL`, a
+block in `STRINGS`, and a label field on every entry of `BUILT_IN_WORDS`.
+
+---
+
+**Remember:** this app is one screen with nine buttons and an undo. Every
+addition has to earn its place against the person trying to listen.

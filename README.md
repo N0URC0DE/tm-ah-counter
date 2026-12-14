@@ -1,0 +1,75 @@
+# Ah-Counter
+
+A counting app for the Toastmasters **Ah-Counter** role. One job: let you tap a
+count **without looking at the screen**, while you are listening.
+
+It is a companion to the [Toastmasters Timer](https://tm-timer.nourcode.com/),
+not part of it. The two apps only link to each other.
+
+- No account, no server, no build step. Everything stays in your browser.
+- Works offline once you have opened it, and installs on a phone.
+- English and Arabic, with a full right-to-left layout in Arabic.
+- **No sound.** Nothing beeps while you are listening to a speaker.
+
+## Using it
+
+### 1. Setup
+
+Add the speakers for the meeting, and check the filler-word buttons. Nine words
+come ready: `Ah / Um`, `So`, `And`, `But`, `Well`, `You know`, `Like`, `Repeat`,
+`Restart`. Add your club's own, remove what you never hear, and reorder them —
+the order here is the order of the buttons you will be tapping.
+
+### 2. Count
+
+The current speaker's name is at the top, with an arrow on each side to move
+through the list. Below it, one large button per word, each showing that
+speaker's count.
+
+**Undo** removes the **last tap you made**, whichever word it was — even if you
+have moved on to the next speaker since, in which case it takes you back to
+them. Mis-taps are the normal case in this role, so undo is exact rather than
+clever.
+
+### 3. Report
+
+Grouped by word, every row collapsed. The row shows the word and its total for
+the meeting; tap it to see each speaker and their number. **One speaker** below
+gives one person's own full breakdown, to show them in private.
+
+The report is numbers. It writes no commentary, no ranking and no suggested
+script: how you deliver it is yours to decide.
+
+## Running it locally
+
+Any static web server will do:
+
+```bash
+cd ah-counter && python3 -m http.server 8010
+```
+
+Then open <http://127.0.0.1:8010>. Opening `index.html` straight from disk works
+too, except that the service worker (offline support) needs a real server.
+
+## Deploying
+
+It is a folder of static files — no backend, no build.
+
+- **GitHub Pages** — push the folder and turn Pages on for the branch. Add a
+  `CNAME` file holding your domain if you want one.
+- **Netlify / Vercel** — drop the folder in; there is nothing to configure.
+
+Over HTTPS (or on `localhost`) the app registers a service worker and from then
+on works offline, and phones offer to install it.
+
+If the Timer ever moves, change `TIMER_URL` at the top of `app.js`.
+
+## Your data
+
+Everything lives in your own browser's `localStorage`, under keys starting with
+`ahcounter_`. Nothing is sent anywhere. Clearing your browser's site data for
+this app clears the meeting with it.
+
+---
+
+© 2026 [NourCode](https://nourcode.com/)
