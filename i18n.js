@@ -85,6 +85,18 @@
             'tour.done': 'Done',
             'tour.of': '{n} of {total}',
 
+            // What the user has to do before a step lets go
+            'tour.task.openTab': 'Tap {tab} to carry on',
+            'tour.task.addSpeaker': 'Add one speaker to carry on',
+            'tour.task.tapWord': 'Tap any word to carry on',
+
+            'tour.openSetup.title': 'Setup first',
+            'tour.openSetup.text': 'There is nobody to count yet. Setup is where you add the people speaking today \u2014 do it now, the walkthrough waits for you.',
+            'tour.openCount.title': 'Now the counting',
+            'tour.openCount.text': 'This is the screen you stay on for the whole meeting.',
+            'tour.openReport.title': 'And at the end',
+            'tour.openReport.text': 'When the meeting ends, the numbers are waiting here.',
+
             'tour.views.title': 'Three screens',
             'tour.views.count': 'tap while you listen',
             'tour.views.setup': 'the speakers and the words',
@@ -200,6 +212,18 @@
             'tour.next': 'التالي',
             'tour.done': 'تمام',
             'tour.of': '{n} من {total}',
+
+            // اللي المستخدم لازم يعمله عشان الخطوة تسيبه يكمل
+            'tour.task.openTab': 'اضغط «{tab}» عشان تكمل',
+            'tour.task.addSpeaker': 'ضيف متحدث واحد عشان تكمل',
+            'tour.task.tapWord': 'دوس على أي كلمة عشان تكمل',
+
+            'tour.openSetup.title': 'الإعداد الأول',
+            'tour.openSetup.text': 'لسه مفيش حد نعدّ عليه. الإعداد هو مكان إضافة المتحدثين بتوع النهارده \u2014 اعملها دلوقتي، الجولة مستنياك.',
+            'tour.openCount.title': 'دلوقتي العدّ',
+            'tour.openCount.text': 'دي الشاشة اللي هتفضل عليها طول الاجتماع.',
+            'tour.openReport.title': 'وفي الآخر',
+            'tour.openReport.text': 'أول ما الاجتماع يخلص، الأرقام مستنياك هنا.',
 
             'tour.views.title': 'ثلاث شاشات',
             'tour.views.count': 'تضغط وأنت بتسمع',

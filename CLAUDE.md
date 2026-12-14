@@ -97,10 +97,28 @@ back to the cache, so a deploy shows up on the next visit. Cache keys drop the
 add any new file the page needs offline to `SHELL`.
 
 ### Walkthrough (`tour.js`)
-A step's `target` is a **list of selectors**: the first visible one is
-spotlighted. On a first visit there are no speakers, so the counting screen is
-empty — its own tab stands in for it, and all 7 steps are always shown. Steps
-are rebuilt on each start, so they follow the current language.
+Ten steps, and **the tour never drives the app**. A step whose subject is on
+another screen spotlights that screen's tab and waits for the user to open it;
+the setup step waits for a real speaker, the grid step for a real tap. So the
+user does the job once, on their own meeting, instead of watching it. By the
+end there is a speaker and a count, and every screen has had something real on
+it.
+
+- A step with a `done` predicate is a **task**: `Next` is disabled, `task` says
+  what to do, and one `MutationObserver` on `.main-content` re-reads the page
+  after every change and carries the tour on the moment it is done. A task that
+  is already done — a returning user with speakers — is shown as a plain step.
+- `focus` is what the keyboard lands on, so a task can be finished without a
+  mouse. **Nothing else may consume a key the app has already handled**: a
+  `keydown` listener that acts on Enter must `preventDefault()`, or the default
+  action fires again on whatever the tour has just focused.
+- The dialog is opened with `show()`, not `showModal()`: a modal makes the page
+  behind it inert, and the page behind it is the whole point. That is why
+  `.tour` is `pointer-events: none` with the card set back to `auto`, why it
+  needs a `z-index`, and why Escape is handled by hand (and ignored while a
+  modal dialog of the app's own is on top).
+- Steps are rebuilt on each start and again when the language changes, since
+  the language button is within reach while the tour runs.
 
 ### Briefing (`briefing.js`)
 Four slides for the meeting introduction: what the role is, what gets counted,
@@ -190,7 +208,13 @@ rest of the app works from `file://`.
 - [✓] New meeting clears counts and taps, keeps speakers and words
 - [✓] Theme: Auto follows the device on load; Light/Dark survives reload
 - [✓] Same layout on a 375px phone and an 800px window (no breakpoints)
-- [✓] Walkthrough shows all 7 steps on a first visit with no speakers yet
+- [✓] Walkthrough, first visit: all 10 steps; each task gate holds until it is
+      really done (speaker typed, tab opened, word tapped) and then moves on by
+      itself; the card never covers the field or buttons the task needs
+- [✓] Walkthrough, replay with a meeting in progress: gates already met are
+      plain steps, gates not met still hold
+- [✓] Walkthrough: the app stays usable underneath, Escape closes it, and
+      switching language mid-tour redraws the step
 - [✓] Briefing: four slides, live word list, arrow keys page through
 - [✓] The app plays no sound in any state
 - [✓] The Timer link opens the Timer app

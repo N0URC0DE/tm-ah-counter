@@ -1,8 +1,14 @@
 // Walkthrough. Runs by itself on a user's first visit (remembered in
 // localStorage) and again whenever the header's ? button is pressed. Each
 // step spotlights one part of the page and explains it in a card beside it.
-// Only the counting screen is on show while the tour runs, so the screens
-// themselves are explained from the tabs rather than by opening each one.
+//
+// The tour never drives the app. A step whose subject lives on another
+// screen spotlights that screen's tab and waits for the user to open it; the
+// setup step waits for a real speaker, and the grid step for a real tap. So
+// by the end the user has done the job once, on their own meeting, instead
+// of watching it happen. That is also why the dialog is opened with show()
+// and not showModal(): a modal makes the page behind it inert, and the page
+// behind it is the whole point.
 (function () {
     const SEEN_KEY = 'ahcounter_tour_seen';
 
@@ -10,19 +16,24 @@
         return window.I18N ? window.I18N.t(key, vars) : key;
     }
 
-    // Rebuilt on every start, so the tour speaks the current language.
-    // A step names its target and, after it, what to spotlight instead when
-    // that part of the page is not on screen — on a first visit there are no
-    // speakers yet, so the counting screen is empty and its own tab stands
-    // in for it. That way every step is always shown.
-    const SETUP_TAB = '.view-tab[data-view="setup"]';
-    const COUNT_TAB = '.view-tab[data-view="count"]';
-    const REPORT_TAB = '.view-tab[data-view="report"]';
+    function viewOpen(name) {
+        const view = document.getElementById(`view-${name}`);
+        return Boolean(view) && !view.hidden;
+    }
 
+    function tabFor(name) {
+        return `.view-tab[data-view="${name}"]`;
+    }
+
+    // Rebuilt on every start, so the tour speaks the current language.
+    // A step with `done` is a task: the tour waits until the page says the
+    // user has done it, shows `task` while waiting, and moves on by itself
+    // the moment it is done. `focus` is what the keyboard should land on, so
+    // the task can be finished without reaching for the mouse.
     function buildSteps() {
         return [
             {
-                target: ['.views'],
+                target: '.views',
                 title: t('tour.views.title'),
                 points: [
                     [t('nav.count'), t('tour.views.count')],
@@ -31,52 +42,79 @@
                 ],
             },
             {
-                target: ['#setup-speakers', SETUP_TAB],
-                title: t('tour.setup.title'),
-                text: t('tour.setup.text'),
+                target: tabFor('setup'),
+                title: t('tour.openSetup.title'),
+                text: t('tour.openSetup.text'),
+                task: t('tour.task.openTab', { tab: t('nav.setup') }),
+                done: () => viewOpen('setup'),
+                focus: tabFor('setup'),
             },
             {
-                target: ['.speaker-bar', COUNT_TAB],
+                target: '#setup-speakers',
+                title: t('tour.setup.title'),
+                text: t('tour.setup.text'),
+                task: t('tour.task.addSpeaker'),
+                done: () => document.querySelector('#speaker-list .row-item') !== null,
+                focus: '#speaker-input',
+            },
+            {
+                target: tabFor('count'),
+                title: t('tour.openCount.title'),
+                text: t('tour.openCount.text'),
+                task: t('tour.task.openTab', { tab: t('nav.count') }),
+                done: () => viewOpen('count'),
+                focus: tabFor('count'),
+            },
+            {
+                target: '.speaker-bar',
                 title: t('tour.speaker.title'),
                 text: t('tour.speaker.text'),
             },
             {
-                target: ['#word-grid', COUNT_TAB],
+                target: '#word-grid',
                 title: t('tour.grid.title'),
                 text: t('tour.grid.text'),
+                task: t('tour.task.tapWord'),
+                done: () => document.querySelector('#word-grid .word-tile.has-count') !== null,
+                focus: '#word-grid .word-tile',
             },
             {
-                target: ['#undo-btn', COUNT_TAB],
+                target: '#undo-btn',
                 title: t('tour.undo.title'),
                 text: t('tour.undo.text'),
             },
             {
-                target: ['#report-list', REPORT_TAB],
+                target: tabFor('report'),
+                title: t('tour.openReport.title'),
+                text: t('tour.openReport.text'),
+                task: t('tour.task.openTab', { tab: t('nav.report') }),
+                done: () => viewOpen('report'),
+                focus: tabFor('report'),
+            },
+            {
+                target: '#report-list',
                 title: t('tour.report.title'),
                 text: t('tour.report.text'),
             },
             {
-                target: ['.header-actions'],
+                target: '.header-actions',
                 title: t('tour.header.title'),
                 points: [
-                    ['\u23f1', t('tour.header.timer')],
-                    ['\ud83d\udde3', t('tour.header.brief')],
+                    ['⏱', t('tour.header.timer')],
+                    ['🗣', t('tour.header.brief')],
                     ['?', t('tour.header.help')],
-                    ['\u0639 / EN', t('tour.header.lang')],
-                    ['\u25d0', t('tour.header.theme')],
+                    ['ع / EN', t('tour.header.lang')],
+                    ['◐', t('tour.header.theme')],
                     // Only some browsers offer an install prompt
-                    ['\u2b07', t('tour.header.install'), '#install-btn'],
+                    ['⬇', t('tour.header.install'), '#install-btn'],
                 ],
             },
         ];
     }
 
     function elementFor(step) {
-        for (const selector of step.target) {
-            const found = document.querySelector(selector);
-            if (found && found.offsetParent !== null) return found;
-        }
-        return null;
+        const found = document.querySelector(step.target);
+        return found && found.offsetParent !== null ? found : null;
     }
 
     const dialog = document.getElementById('tour');
@@ -85,14 +123,14 @@
     const stepLabel = document.getElementById('tour-step');
     const title = document.getElementById('tour-title');
     const text = document.getElementById('tour-text');
+    const taskLine = document.getElementById('tour-task');
     const backBtn = document.getElementById('tour-back');
     const nextBtn = document.getElementById('tour-next');
     let index = 0;
     let steps = [];
-
-    function visibleSteps() {
-        return buildSteps().filter((step) => elementFor(step) !== null);
-    }
+    // True while the shown step is still waiting for its task, so the watcher
+    // below knows that finishing it is a reason to move on
+    let waiting = false;
 
     function hasSeen() {
         try {
@@ -114,6 +152,9 @@
     // for a target taller than the space around it, over its lower part.
     function place() {
         const target = elementFor(steps[index]);
+        // The user may have wandered off this step's screen: no ring, rather
+        // than a ring around nothing. It comes back when they do.
+        spotlight.hidden = !target;
         if (!target) return;
         const rect = target.getBoundingClientRect();
         const pad = 6;
@@ -147,6 +188,9 @@
         index = stepIndex;
         const step = steps[index];
         const last = index === steps.length - 1;
+        // A task already done — a returning user who has speakers, or who is
+        // on that screen already — is not a task: it is just a step.
+        waiting = Boolean(step.done) && !step.done();
 
         stepLabel.textContent = t('tour.of', { n: index + 1, total: steps.length });
         title.textContent = step.title;
@@ -174,20 +218,44 @@
             });
             text.appendChild(list);
         }
+
+        taskLine.textContent = waiting ? step.task : '';
+        taskLine.hidden = !waiting;
         backBtn.hidden = index === 0;
+        nextBtn.disabled = waiting;
         nextBtn.textContent = last ? t('tour.done') : t('tour.next');
 
         const target = elementFor(step);
         if (target) target.scrollIntoView({ block: 'center', behavior: 'instant' });
         place();
-        nextBtn.focus();
+
+        const handle = waiting && step.focus ? document.querySelector(step.focus) : null;
+        if (handle && handle.offsetParent !== null) handle.focus();
+        else if (!nextBtn.disabled) nextBtn.focus();
     }
+
+    // The user works the real app while the tour is open, so the tour watches
+    // the page instead of changing it: the spotlight follows whatever moved,
+    // and a finished task carries the tour on by itself.
+    const watcher = new MutationObserver(() => {
+        if (!dialog.open) return;
+        place();
+        if (!waiting || !steps[index].done()) return;
+        waiting = false;
+        if (index < steps.length - 1) show(index + 1);
+        else dialog.close();
+    });
 
     function start() {
         if (dialog.open) return;
-        steps = visibleSteps();
-        if (!steps.length) return;
-        dialog.showModal();
+        steps = buildSteps();
+        dialog.show();
+        watcher.observe(document.querySelector('.main-content'), {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            attributeFilter: ['hidden', 'class'],
+        });
         show(0);
     }
 
@@ -197,8 +265,18 @@
     });
     backBtn.addEventListener('click', () => show(index - 1));
     document.getElementById('tour-skip').addEventListener('click', () => dialog.close());
-    // Escape closes the dialog too; either way the tour counts as seen
-    dialog.addEventListener('close', markSeen);
+    dialog.addEventListener('close', () => {
+        watcher.disconnect();
+        markSeen();
+    });
+
+    // A dialog opened with show() is not closed by Escape, so close it here —
+    // unless a modal dialog is on top of the tour and Escape belongs to it
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !dialog.open) return;
+        if (document.querySelector('dialog[open]:modal')) return;
+        dialog.close();
+    });
 
     window.addEventListener('resize', () => {
         if (dialog.open) place();
@@ -208,6 +286,16 @@
     }, { passive: true });
 
     document.getElementById('help-btn').addEventListener('click', start);
+
+    // The language button is within reach while the tour runs, so follow it:
+    // rebuild the steps and redraw the one being shown, in the new language
+    if (window.I18N) {
+        window.I18N.onChange(() => {
+            if (!dialog.open) return;
+            steps = buildSteps();
+            show(index);
+        });
+    }
 
     if (!hasSeen()) {
         // Let the page settle first so the spotlight lands on the final layout

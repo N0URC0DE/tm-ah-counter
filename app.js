@@ -665,11 +665,18 @@ function setupEventListeners() {
     elements.prevSpeaker.addEventListener('click', () => stepSpeaker(-1));
     elements.nextSpeaker.addEventListener('click', () => stepSpeaker(1));
 
+    // Enter is handled here, so the browser must not also act on it: its
+    // default action runs against whatever holds the focus by then, and
+    // adding the record can move the focus (the walkthrough does exactly that)
     elements.speakerInput.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') addSpeaker();
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        addSpeaker();
     });
     elements.wordInput.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') addWord();
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        addWord();
     });
     document.getElementById('add-speaker').addEventListener('click', addSpeaker);
     document.getElementById('add-word').addEventListener('click', addWord);

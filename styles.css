@@ -639,6 +639,10 @@ html, body {
 .tour {
     position: fixed;
     inset: 0;
+    z-index: 10;
+    /* Opened with show(), so the page behind stays usable: only the card
+       itself takes clicks, and the dimming is purely something to look at */
+    pointer-events: none;
     width: 100%;
     height: 100%;
     max-width: none;
@@ -664,6 +668,7 @@ html, body {
 
 .tour-card {
     position: absolute;
+    pointer-events: auto;
     width: min(320px, calc(100vw - 24px));
     padding: 1rem 1.1rem;
     border-radius: 16px;
@@ -701,6 +706,17 @@ html, body {
 .tour-points li {
     padding-inline-start: 0.75rem;
     border-inline-start: 2px solid var(--secondary-color);
+}
+
+/* What this step is waiting for the user to do */
+.tour-task {
+    margin-top: 0.7rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: 10px;
+    border-inline-start: 3px solid var(--primary-color);
+    background: var(--tile-bg);
+    font-size: 0.85rem;
+    font-weight: 600;
 }
 
 .tour-actions {
