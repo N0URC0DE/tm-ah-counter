@@ -99,8 +99,13 @@ nothing to do on the counting screen yet.
   don't.
 
 ### Theme (`theme.js`)
-Auto (follows the device, live) → Light → Dark, cycled by the menu's
-Appearance row, saved in `ahcounter_theme` (absent = Auto). It sets `data-theme` on
+A two-way switch, the menu's Appearance row: it flips to the opposite of the
+theme **on screen** and saves that in `ahcounter_theme`. With the key absent the
+theme follows the device, live — but that is only the starting point, never a
+value the user can pick, so the row always reads Light or Dark. Flipping from
+the theme on screen is what makes the first press on a device-dark phone go to
+light. Once pressed the app no longer follows the device; there is no way back
+short of clearing site data, and that is deliberate. It sets `data-theme` on
 `<html>` before first paint, so dark styles are written as
 `:root[data-theme="dark"] …`, never `@media (prefers-color-scheme)`.
 
@@ -227,7 +232,10 @@ rest of the app works from `file://`.
 - [✓] Speaker arrows point the right way in both directions
 - [✓] Removing a speaker or word, and New meeting, confirm first and say what goes
 - [✓] New meeting clears counts and taps, keeps speakers and words
-- [✓] Theme: Auto follows the device on load; Light/Dark survives reload
+- [✓] Theme: with nothing saved it follows the device on load; one press flips
+  to the opposite of what is showing and survives reload
+- [ ] Theme follows the device **while open** (the in-app browser's colour-scheme
+  emulation fires no `change` event, so this needs a real OS switch)
 - [✓] Same layout on a 375px phone and an 800px window (no breakpoints)
 - [✓] Walkthrough, first visit: all 10 steps; each task gate holds until it is
       really done (speaker typed, tab opened, word tapped) and then moves on by

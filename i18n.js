@@ -81,10 +81,9 @@
             'confirm.newMeetingText': 'This clears every count: {n} in total. The speakers and the word buttons stay.',
             'confirm.newMeetingOk': 'Clear counts',
 
-            'theme.system': 'Auto',
             'theme.light': 'Light',
             'theme.dark': 'Dark',
-            'theme.change': 'Theme: {name}. Change theme',
+            'theme.change': 'Appearance: {name}. Switch to {other}',
 
             'tour.skip': 'Skip',
             'tour.back': 'Back',
@@ -214,10 +213,9 @@
             'confirm.newMeetingText': 'هذا يمسح كل الأرقام: {n} إجمالًا. المتحدثون وأزرار الكلمات تبقى كما هي.',
             'confirm.newMeetingOk': 'امسح الأرقام',
 
-            'theme.system': 'تلقائي',
             'theme.light': 'فاتح',
             'theme.dark': 'داكن',
-            'theme.change': 'المظهر: {name}. اضغط للتغيير',
+            'theme.change': 'المظهر: {name}. اضغط للتبديل إلى {other}',
 
             'tour.skip': 'تخطّي',
             'tour.back': 'السابق',
