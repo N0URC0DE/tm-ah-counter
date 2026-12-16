@@ -109,7 +109,17 @@ function readMeeting() {
     return meeting;
 }
 
+// What the meeting holds, stated on the page itself. A screen only exists in
+// the DOM once it has been shown, so anything that reads the page to learn
+// about the meeting — the walkthrough's gates — would otherwise get the answer
+// for the screen that happens to be drawn rather than for the meeting.
+function markMeeting() {
+    document.body.dataset.speakers = String(state.speakers.length);
+    document.body.dataset.taps = String(state.taps.length);
+}
+
 function saveMeeting() {
+    markMeeting();
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (error) {
@@ -772,6 +782,7 @@ function setupInstall() {
 function init() {
     cacheElements();
     state = readMeeting();
+    markMeeting();
     document.getElementById('timer-link').href = TIMER_URL;
     setupEventListeners();
     setupMenu();

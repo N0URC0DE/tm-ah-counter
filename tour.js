@@ -21,6 +21,13 @@
         return Boolean(view) && !view.hidden;
     }
 
+    // What the meeting holds, which `app.js` states on <body>. Asking the
+    // drawn screen instead would answer "no speakers" for a full meeting
+    // whenever the setup screen has not been opened yet.
+    function meetingHas(key) {
+        return Number(document.body.dataset[key] || 0) > 0;
+    }
+
     function tabFor(name) {
         return `.view-tab[data-view="${name}"]`;
     }
@@ -54,7 +61,7 @@
                 title: t('tour.setup.title'),
                 text: t('tour.setup.text'),
                 task: t('tour.task.addSpeaker'),
-                done: () => document.querySelector('#speaker-list .row-item') !== null,
+                done: () => meetingHas('speakers'),
                 focus: '#speaker-input',
             },
             {
@@ -75,7 +82,7 @@
                 title: t('tour.grid.title'),
                 text: t('tour.grid.text'),
                 task: t('tour.task.tapWord'),
-                done: () => document.querySelector('#word-grid .word-tile.has-count') !== null,
+                done: () => meetingHas('taps'),
                 focus: '#word-grid .word-tile',
             },
             {
@@ -257,6 +264,11 @@
             childList: true,
             attributes: true,
             attributeFilter: ['hidden', 'class'],
+        });
+        // The meeting is stated on <body>, outside the container above
+        watcher.observe(document.body, {
+            attributes: true,
+            attributeFilter: ['data-speakers', 'data-taps'],
         });
         show(0);
     }

@@ -119,9 +119,16 @@ end there is a speaker and a count, and every screen has had something real on
 it.
 
 - A step with a `done` predicate is a **task**: `Next` is disabled, `task` says
-  what to do, and one `MutationObserver` on `.main-content` re-reads the page
-  after every change and carries the tour on the moment it is done. A task that
-  is already done — a returning user with speakers — is shown as a plain step.
+  what to do, and one `MutationObserver` re-reads the page after every change
+  and carries the tour on the moment it is done. A task that is already done —
+  a returning user with speakers — is shown as a plain step.
+- **A gate about the meeting must not ask a screen.** A screen is only in the
+  DOM once it has been shown, so `#speaker-list` is empty for a full meeting
+  until Setup is opened. `markMeeting()` in `app.js` states the meeting on
+  `<body>` as `data-speakers` and `data-taps`, on load and on every save, and
+  the gates read those. Gates about *where the user is* do read the screen —
+  that is what they are about. The observer watches `.main-content` for the
+  screens and `<body>`'s two attributes for the meeting.
 - `focus` is what the keyboard lands on, so a task can be finished without a
   mouse. **Nothing else may consume a key the app has already handled**: a
   `keydown` listener that acts on Enter must `preventDefault()`, or the default
@@ -226,7 +233,8 @@ rest of the app works from `file://`.
       really done (speaker typed, tab opened, word tapped) and then moves on by
       itself; the card never covers the field or buttons the task needs
 - [✓] Walkthrough, replay with a meeting in progress: gates already met are
-      plain steps, gates not met still hold
+      plain steps, gates not met still hold — including from the counting
+      screen, with the setup screen never yet drawn
 - [✓] Walkthrough: the app stays usable underneath, Escape closes it, and
       switching language mid-tour redraws the step
 - [✓] Briefing: four slides, live word list, arrow keys page through
