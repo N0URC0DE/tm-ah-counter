@@ -100,13 +100,11 @@
                 target: '.header-actions',
                 title: t('tour.header.title'),
                 points: [
-                    ['⏱', t('tour.header.timer')],
                     ['🗣', t('tour.header.brief')],
-                    ['?', t('tour.header.help')],
-                    ['ع / EN', t('tour.header.lang')],
-                    ['◐', t('tour.header.theme')],
-                    // Only some browsers offer an install prompt
+                    // The second slot holds one or the other, never both
                     ['⬇', t('tour.header.install'), '#install-btn'],
+                    ['?', t('tour.header.help'), '#help-btn'],
+                    ['☰', t('tour.header.menu')],
                 ],
             },
         ];
@@ -248,6 +246,10 @@
 
     function start() {
         if (dialog.open) return;
+        // The tour works on the live page, so nothing modal may sit over it:
+        // it is started from the menu, which is a modal dialog of its own
+        const modal = document.querySelector('dialog[open]:modal');
+        if (modal) modal.close();
         steps = buildSteps();
         dialog.show();
         watcher.observe(document.querySelector('.main-content'), {
@@ -285,7 +287,10 @@
         if (dialog.open) place();
     }, { passive: true });
 
-    document.getElementById('help-btn').addEventListener('click', start);
+    // Both ways in: the header button and the menu row
+    document.querySelectorAll('[data-action="tour"]').forEach((el) => {
+        el.addEventListener('click', start);
+    });
 
     // The language button is within reach while the tour runs, so follow it:
     // rebuild the steps and redraw the one being shown, in the new language

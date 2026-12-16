@@ -54,7 +54,12 @@ html, body {
     font-size: 1.15rem;
     font-weight: 700;
     letter-spacing: 0.01em;
+    /* One line, and on a very narrow phone it gives way rather than
+       running under the buttons */
     white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .header-actions {
@@ -84,8 +89,7 @@ html, body {
 }
 
 /* Round icon buttons keep the header on one line on a phone */
-.btn-icon,
-.btn-lang {
+.btn-icon {
     width: 30px;
     height: 30px;
     padding: 0;
@@ -94,9 +98,106 @@ html, body {
     font-size: 0.9rem;
 }
 
-.btn-lang {
-    font-size: 0.7rem;
-    letter-spacing: 0.02em;
+/* ------------------------------------------------------------------- menu */
+
+/* A drawer against the side the menu button is on, which swaps with the
+   language because the header does */
+.menu {
+    width: min(300px, 84vw);
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    margin-inline-start: auto;
+    padding: 0.6rem;
+    border: none;
+    background: var(--panel-bg);
+    color: var(--dark-text);
+    animation: menu-in 0.2s ease;
+}
+
+.menu::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+/* transform has no logical form, so the slide is named per direction */
+@keyframes menu-in {
+    from { transform: translateX(100%); }
+}
+
+:root[dir="rtl"] .menu {
+    animation-name: menu-in-rtl;
+}
+
+@keyframes menu-in-rtl {
+    from { transform: translateX(-100%); }
+}
+
+.menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.6rem 0.9rem;
+}
+
+.menu-head h2 {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.menu-close {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 999px;
+    background: var(--field-bg);
+    color: var(--dark-text);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.menu-row {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: 100%;
+    padding: 0.75rem 0.6rem;
+    border: none;
+    border-radius: 12px;
+    background: none;
+    color: var(--dark-text);
+    font-family: inherit;
+    font-size: 0.95rem;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.menu-row:hover {
+    background: var(--tile-bg);
+}
+
+.menu-row[hidden] {
+    display: none;
+}
+
+.menu-icon {
+    width: 1.5rem;
+    flex: none;
+    text-align: center;
+    font-size: 1rem;
+}
+
+.menu-label {
+    flex: 1;
+}
+
+.menu-value {
+    color: var(--label-text);
+    font-size: 0.85rem;
 }
 
 .install-hint {

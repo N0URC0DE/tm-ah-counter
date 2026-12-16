@@ -7,23 +7,31 @@
     const LANGS = ['en', 'ar'];
     const DIR = { en: 'ltr', ar: 'rtl' };
     // The button shows the language it switches to
-    const OTHER_LABEL = { en: 'ع', ar: 'EN' };
 
     const STRINGS = {
         en: {
-            'app.name': 'Ah-Counter',
+            // A proper name: the same in both languages
+            'app.name': 'Toastmasters Ah-Counter',
+            'lang.en': 'English',
+            'lang.ar': 'العربية',
             'nav.count': 'Count',
             'nav.setup': 'Setup',
             'nav.report': 'Report',
 
             'install.hint': 'To install on iPhone or iPad: tap the Share button, then Add to Home Screen.',
 
-            'header.timer': 'Open the Timer',
             'header.brief': 'Brief the room on the role',
             'header.install': 'Install',
             'header.help': 'Walkthrough',
-            'header.lang': 'العربية',
-            'header.langAr': 'English',
+            'header.menu': 'Menu',
+
+            'menu.title': 'Menu',
+            'menu.close': 'Close',
+            'menu.timer': 'Toastmasters Timer',
+            'menu.help': 'Walkthrough',
+            'menu.lang': 'Language',
+            'menu.theme': 'Appearance',
+            'menu.langTo': 'Switch to {name}',
 
             'count.empty': 'Add the speakers in Setup, then come back here.',
             'count.undo': 'Undo',
@@ -73,10 +81,9 @@
             'confirm.newMeetingText': 'This clears every count: {n} in total. The speakers and the word buttons stay.',
             'confirm.newMeetingOk': 'Clear counts',
 
-            'theme.system': 'Auto (follows your device)',
+            'theme.system': 'Auto',
             'theme.light': 'Light',
             'theme.dark': 'Dark',
-            'theme.label': 'Theme: {name}',
             'theme.change': 'Theme: {name}. Change theme',
 
             'tour.skip': 'Skip',
@@ -112,11 +119,9 @@
             'tour.undo.title': 'The mis-tap button',
             'tour.undo.text': 'Undo removes the last tap you made, whichever word it was, even if you have moved on to the next speaker since.',
             'tour.header.title': 'The buttons up here',
-            'tour.header.timer': 'open the Timer app',
             'tour.header.brief': 'explain the role to the room',
             'tour.header.help': 'replay this walkthrough',
-            'tour.header.lang': 'English or Arabic',
-            'tour.header.theme': 'light, dark, or follow your device',
+            'tour.header.menu': 'the Timer, this walkthrough, the language and how the app looks',
             'tour.header.install': 'add the app to your phone and use it offline',
 
             'brief.1.title': 'The Ah-Counter',
@@ -139,19 +144,27 @@
             'lang.switched': 'Language changed',
         },
         ar: {
-            'app.name': 'عدّاد الحشو',
+            'app.name': 'Toastmasters Ah-Counter',
+            'lang.en': 'English',
+            'lang.ar': 'العربية',
             'nav.count': 'العدّ',
             'nav.setup': 'الإعداد',
             'nav.report': 'التقرير',
 
             'install.hint': 'للتثبيت على iPhone أو iPad: اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».',
 
-            'header.timer': 'افتح المؤقّت',
             'header.brief': 'اشرح الدور للقاعة',
             'header.install': 'تثبيت',
             'header.help': 'جولة تعريفية',
-            'header.lang': 'العربية',
-            'header.langAr': 'English',
+            'header.menu': 'القائمة',
+
+            'menu.title': 'القائمة',
+            'menu.close': 'إغلاق',
+            'menu.timer': 'Toastmasters Timer',
+            'menu.help': 'الجولة التعريفية',
+            'menu.lang': 'اللغة',
+            'menu.theme': 'المظهر',
+            'menu.langTo': 'التبديل إلى {name}',
 
             'count.empty': 'أضف المتحدثين من شاشة الإعداد، ثم ارجع هنا.',
             'count.undo': 'تراجع',
@@ -201,10 +214,9 @@
             'confirm.newMeetingText': 'هذا يمسح كل الأرقام: {n} إجمالًا. المتحدثون وأزرار الكلمات تبقى كما هي.',
             'confirm.newMeetingOk': 'امسح الأرقام',
 
-            'theme.system': 'تلقائي (حسب جهازك)',
+            'theme.system': 'تلقائي',
             'theme.light': 'فاتح',
             'theme.dark': 'داكن',
-            'theme.label': 'المظهر: {name}',
             'theme.change': 'المظهر: {name}. اضغط للتغيير',
 
             'tour.skip': 'تخطّي',
@@ -240,11 +252,9 @@
             'tour.undo.title': 'زرار الضغطة الغلط',
             'tour.undo.text': 'التراجع بيشيل آخر ضغطة عملتها، أيًّا كانت الكلمة، حتى لو بقيت على المتحدث اللي بعده.',
             'tour.header.title': 'الأزرار اللي فوق',
-            'tour.header.timer': 'يفتح تطبيق المؤقّت',
             'tour.header.brief': 'يشرح الدور للقاعة',
             'tour.header.help': 'يعيد الجولة دي',
-            'tour.header.lang': 'عربي أو إنجليزي',
-            'tour.header.theme': 'فاتح، داكن، أو حسب جهازك',
+            'tour.header.menu': 'المؤقّت، والجولة دي، واللغة، وشكل التطبيق',
             'tour.header.install': 'يضيف التطبيق لتليفونك ويشتغل بدون نت',
 
             'brief.1.title': 'عدّاد الحشو',
@@ -318,15 +328,18 @@
         });
         document.title = t('app.name');
 
+        // The menu row names the language it is on; pressing it swaps to the
+        // other one, which only the label for assistive tech needs to say
+        const langValue = document.getElementById('lang-value');
+        if (langValue) langValue.textContent = t(`lang.${lang}`);
         const langBtn = document.getElementById('lang-btn');
         if (langBtn) {
-            langBtn.textContent = OTHER_LABEL[lang];
-            const to = lang === 'en' ? t('header.lang') : t('header.langAr');
-            langBtn.title = to;
-            langBtn.setAttribute('aria-label', to);
+            const other = lang === 'en' ? 'ar' : 'en';
+            langBtn.setAttribute('aria-label', t('menu.langTo', { name: t(`lang.${other}`) }));
         }
-        [['timer-link', 'header.timer'], ['brief-btn', 'header.brief'],
-            ['install-btn', 'header.install'], ['help-btn', 'header.help']].forEach(([id, key]) => {
+        [['brief-btn', 'header.brief'], ['install-btn', 'header.install'],
+            ['help-btn', 'header.help'], ['menu-btn', 'header.menu'],
+            ['menu-close', 'menu.close']].forEach(([id, key]) => {
             const el = document.getElementById(id);
             if (!el) return;
             el.title = t(key);

@@ -66,6 +66,20 @@ ah-counter/
 - RTL is done with **logical properties** (`padding-inline-start`,
   `inset-inline-end`, `text-align: start`), never left/right pairs.
 
+### Header and menu
+The header carries only what a meeting needs: **Brief the room**, then one
+second slot, and the menu. `showInstall()` in `app.js` is the single place that
+decides the second slot — the install button when a browser offers an install
+prompt, and the walkthrough otherwise. Everything else lives in the drawer
+(`#menu`): the Timer link, the walkthrough, the language and the appearance.
+The drawer is a modal `<dialog>` pinned with `margin-inline-start: auto`, so it
+opens from the side the menu button is on and swaps with the language. Only its
+slide-in needs a direction of its own, since `transform` has no logical form.
+
+The walkthrough row closes the menu before the tour starts — the tour runs on
+the live page and a modal dialog over it would make its card unclickable.
+`tour.start()` closes any open modal for the same reason.
+
 ### Three screens, one page
 `showView()` toggles `hidden` on `#view-count` / `#view-setup` / `#view-report`
 and marks the tab. A meeting with no speakers opens on **Setup**, since there is
@@ -79,14 +93,14 @@ nothing to do on the counting screen yet.
   every string has one home. Dynamic text calls `I18N.t(key, vars)`.
 - `I18N.onChange()` redraws labels only. **Counts are never touched by a
   language change** — `renderCount/Setup/Report` read the same state.
-- `theme.js` takes its button labels from `I18N` and re-applies on change.
+- `theme.js` takes its labels from `I18N` and re-applies on change.
 - The speaker arrows are `‹` and `›`, which are **Unicode-mirrored characters**:
   the browser flips them itself in RTL. Swapping them in code flips them back —
   don't.
 
 ### Theme (`theme.js`)
-Auto (follows the device, live) → Light → Dark, cycled by the header's round
-button, saved in `ahcounter_theme` (absent = Auto). It sets `data-theme` on
+Auto (follows the device, live) → Light → Dark, cycled by the menu's
+Appearance row, saved in `ahcounter_theme` (absent = Auto). It sets `data-theme` on
 `<html>` before first paint, so dark styles are written as
 `:root[data-theme="dark"] …`, never `@media (prefers-color-scheme)`.
 
@@ -218,6 +232,16 @@ rest of the app works from `file://`.
 - [✓] Briefing: four slides, live word list, arrow keys page through
 - [✓] The app plays no sound in any state
 - [✓] The Timer link opens the Timer app
+- [✓] Header holds three buttons at 360px and 1024px, in both languages, and
+      the title gives way before it runs under them
+- [✓] Menu: opens from the side the button is on and mirrors with the
+      language; its rows read correctly in light and dark; language and
+      appearance change in place; Timer and walkthrough close it first
+- [✓] Menu closes on the ✕, on a tap outside it, and on Escape — and while
+      the walkthrough is running, Escape closes the menu and leaves the tour
+- [✓] The header's second slot is the install button when one is offered and
+      the walkthrough when it is not, and the walkthrough step names whichever
+      is on show
 - [✓] Works offline after one online visit — the worker registers, precaches all
       13 shell entries, and the app loads with the server stopped (checked in
       Chrome; service workers do not register in the in-app browser preview,
@@ -235,8 +259,9 @@ rest of the app works from `file://`.
 `TIMER_URL` at the top of `app.js`.
 
 ### Add a language
-Add its code to `LANGS` and `DIR` in `i18n.js`, a label in `OTHER_LABEL`, a
-block in `STRINGS`, and a label field on every entry of `BUILT_IN_WORDS`.
+Add its code to `LANGS` and `DIR` in `i18n.js`, a `lang.<code>` string and a
+block in `STRINGS`, and a label field on every entry of `BUILT_IN_WORDS`. The
+app's own name is a proper name: it stays in English in every language.
 
 ---
 

@@ -36,11 +36,15 @@
         const bar = document.querySelector('meta[name="theme-color"]');
         if (bar) bar.content = BAR_COLORS[theme];
 
+        // The menu row: its own glyph and the name of the setting it is on.
+        // This runs before the page is parsed too, when there is no row yet.
         const button = document.getElementById('theme-btn');
-        if (button) {
+        const icon = document.getElementById('theme-icon');
+        const value = document.getElementById('theme-value');
+        if (button && icon && value) {
             const name = window.I18N ? window.I18N.t(NAME_KEYS[preference]) : preference;
-            button.textContent = ICONS[preference];
-            button.title = window.I18N ? window.I18N.t('theme.label', { name }) : name;
+            icon.textContent = ICONS[preference];
+            value.textContent = name;
             button.setAttribute('aria-label', window.I18N ? window.I18N.t('theme.change', { name }) : name);
         }
     }

@@ -1,4 +1,4 @@
-# Ah-Counter
+# Toastmasters Ah-Counter
 
 A counting app for the Toastmasters **Ah-Counter** role. One job: let you tap a
 count **without looking at the screen**, while you are listening.
@@ -39,6 +39,13 @@ gives one person's own full breakdown, to show them in private.
 
 The report is numbers. It writes no commentary, no ranking and no suggested
 script: how you deliver it is yours to decide.
+
+### The menu
+
+Only two things sit at the top of the screen during a meeting: **Brief the
+room**, which gives you slides to explain the role when it is introduced, and
+either the install button or the walkthrough. Everything else is behind ☰ —
+the link to the Timer, the walkthrough again, the language, and light or dark.
 
 ## Running it locally
 

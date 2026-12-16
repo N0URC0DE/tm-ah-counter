@@ -646,8 +646,33 @@ function cacheElements() {
         confirmOk: 'confirm-ok',
         installBtn: 'install-btn',
         installHint: 'install-hint',
+        helpBtn: 'help-btn',
+        menu: 'menu',
     };
     Object.entries(ids).forEach(([key, id]) => { elements[key] = document.getElementById(id); });
+}
+
+/* -------------------------------------------------------------------- menu */
+
+// The header's second slot: the install button when there is one to offer,
+// and otherwise the walkthrough, which the menu lists either way
+function showInstall(on) {
+    elements.installBtn.hidden = !on;
+    elements.helpBtn.hidden = on;
+}
+
+function setupMenu() {
+    document.getElementById('menu-btn').addEventListener('click', () => elements.menu.showModal());
+    document.getElementById('menu-close').addEventListener('click', () => elements.menu.close());
+    // Clicking the dimmed page outside the drawer closes it, as a drawer does
+    elements.menu.addEventListener('click', (event) => {
+        if (event.target === elements.menu) elements.menu.close();
+    });
+    // Picking a destination closes the menu; language and appearance leave it
+    // open, so their new value can be seen where it was chosen
+    elements.menu.querySelectorAll('#timer-link, #menu-help').forEach((row) => {
+        row.addEventListener('click', () => elements.menu.close());
+    });
 }
 
 function setupEventListeners() {
@@ -708,6 +733,9 @@ function setupInstall() {
         });
     }
 
+    // Until a browser offers an install prompt there is nothing to install
+    showInstall(false);
+
     const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (installed) return;
 
@@ -716,7 +744,7 @@ function setupInstall() {
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
         || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (isIOS) {
-        elements.installBtn.hidden = false;
+        showInstall(true);
         elements.installBtn.addEventListener('click', () => {
             elements.installHint.hidden = !elements.installHint.hidden;
         });
@@ -727,17 +755,17 @@ function setupInstall() {
     window.addEventListener('beforeinstallprompt', (event) => {
         event.preventDefault();
         installPrompt = event;
-        elements.installBtn.hidden = false;
+        showInstall(true);
     });
     elements.installBtn.addEventListener('click', async () => {
         if (!installPrompt) return;
         installPrompt.prompt();
         await installPrompt.userChoice;
         installPrompt = null;
-        elements.installBtn.hidden = true;
+        showInstall(false);
     });
     window.addEventListener('appinstalled', () => {
-        elements.installBtn.hidden = true;
+        showInstall(false);
     });
 }
 
@@ -746,6 +774,7 @@ function init() {
     state = readMeeting();
     document.getElementById('timer-link').href = TIMER_URL;
     setupEventListeners();
+    setupMenu();
     setupInstall();
     // Counting is the screen this app exists for, but with nobody to count
     // there is nothing to do on it: a new meeting starts in Setup.
