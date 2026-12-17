@@ -88,6 +88,28 @@ the live page and a modal dialog over it would make its card unclickable.
 and marks the tab. A meeting with no speakers opens on **Setup**, since there is
 nothing to do on the counting screen yet.
 
+### Reordering (`dragHandle` / `startDrag` in `app.js`)
+Both setup lists are reordered by dragging the ⠿ handle at the start of a row.
+There are no up/down buttons: moving a word nine places meant nine taps.
+
+- The handle is the only thing that starts a drag, and it is the only element
+  with `touch-action: none`. That pair is what makes a touch on the handle drag
+  while a touch anywhere else still scrolls the page.
+- **The pointer is captured by the `<ul>`, never by the handle.** `insertBefore`
+  takes the dragged row out of the document and puts it back, and a capture ends
+  the moment the capturing element leaves the document — so a capture on the
+  handle dies at the first reorder, and the drop is never seen. This was a real
+  bug, found by logging `lostpointercapture`. Do not "tidy" the capture onto the
+  handle or the row.
+- Rows swap places in the DOM as the drag passes them, so the screen always
+  shows the order being proposed. Nothing is written until the pointer is
+  released; a `pointercancel` redraws from the meeting and the drag is undone.
+- Each reorder re-bases the drag by however far the row jumped in the layout, so
+  it stays exactly under the pointer.
+- The handle is a real `<button>`: with focus on it, the arrow keys move the row
+  and the focus follows it into its new place. That is the keyboard and
+  assistive-tech path, and it replaces what the two buttons used to do.
+
 ### Language (`i18n.js`)
 - Loaded in `<head>` **before** `theme.js` and before any paint: it sets `lang`
   and `dir` on `<html>`, so Arabic never flashes left-to-right.
@@ -192,6 +214,8 @@ One record in `localStorage` under `ahcounter_meeting`:
   speaker, the app moves back to them *and saves that*, so a refresh lands where
   the screen already is.
 - Switching speakers, theme or language never mutates counts.
+- **Reordering never mutates counts.** Counts and taps are held against each
+  record's `id`, so a word keeps its number wherever it lands.
 - Removing a speaker or a word asks first and says what data goes with it
   (`askConfirm()`); Escape counts as No.
 - Counts are integers, never negative (`addCount()` clamps and deletes zeros).
@@ -233,6 +257,16 @@ rest of the app works from `file://`.
 - [✓] Language toggle: Arabic fully RTL, English fully LTR, choice survives reload
 - [✓] Language switch keeps all counts
 - [✓] Speaker arrows point the right way in both directions
+- [✓] Dragging a handle reorders speakers and words, by mouse, in both
+      languages; the order survives a reload and drives the counting tiles
+- [✓] A drag that crosses several rows lands where it was dropped, and the
+      capture holds for the whole gesture (no `lostpointercapture` mid-drag)
+- [✓] Reordering keeps every count and tap, and the row chips move with the word
+- [✓] A press on a handle that never moves changes nothing and leaves no row stuck
+- [✓] With focus on a handle, the arrow keys move the row and focus follows it
+- [ ] Dragging by **touch** on a real phone, and the page following the drag at
+      the top and bottom edges (the in-app browser sends mouse events only, so
+      neither path can be driven here)
 - [✓] Removing a speaker or word, and New meeting, confirm first and say what goes
 - [✓] New meeting clears counts and taps, keeps speakers and words
 - [✓] Theme: with nothing saved it follows the device on load; one press flips

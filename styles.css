@@ -509,6 +509,40 @@ html, body {
     gap: 0.25rem;
 }
 
+/* The drag handle. `touch-action: none` is what makes dragging work on a
+   phone at all: without it the browser claims the gesture and scrolls the
+   page instead. It is set on the handle alone, so a touch anywhere else on
+   the row still scrolls, which is what you want in a long list. */
+.row-handle {
+    flex: none;
+    width: 30px;
+    height: 34px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--label-text);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: grab;
+    touch-action: none;
+}
+
+.row-handle:active {
+    cursor: grabbing;
+}
+
+.row-item.row-dragging {
+    position: relative;
+    z-index: 2;
+    background: var(--panel-bg);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+/* While a row is being dragged, nothing in the list should take a selection */
+.row-list-dragging {
+    user-select: none;
+}
+
 .btn-row {
     width: 34px;
     height: 34px;

@@ -302,7 +302,7 @@ function updateCounts() {
 
 /* ----------------------------------------------------------- setup rendering */
 
-function listRow(label, controls) {
+function listRow(label, handle, controls) {
     const item = document.createElement('li');
     item.className = 'row-item';
     const text = document.createElement('span');
@@ -311,7 +311,8 @@ function listRow(label, controls) {
     const actions = document.createElement('span');
     actions.className = 'row-actions';
     controls.forEach((control) => actions.appendChild(control));
-    item.append(text, actions);
+    // The handle leads the row, so it sits at the side the language reads from
+    item.append(handle, text, actions);
     return item;
 }
 
@@ -326,6 +327,141 @@ function iconButton(glyph, titleKey, onClick) {
     return button;
 }
 
+/* ------------------------------------------------------ reordering by drag */
+
+const DRAG_SLOP = 4;        // px of travel before a press counts as a drag
+const DRAG_EDGE = 64;       // px from the window edge where the page follows
+const DRAG_SPEED = 10;      // px the page moves per frame at the edge
+
+// A row's drag handle: the only part of the row that starts a drag, which is
+// why a touch anywhere else still scrolls the page. It is a real button, so
+// the keyboard can reorder too: the arrow keys move the row it belongs to.
+// `moveBy(from, to)` does the actual move and reports whether it happened.
+function dragHandle(listEl, index, moveBy, name) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'row-handle';
+    button.textContent = '⠿';
+    const label = t('setup.reorder', { name });
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.addEventListener('pointerdown', (event) => {
+        startDrag(event, button, listEl, index, moveBy);
+    });
+    button.addEventListener('keydown', (event) => {
+        const delta = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+        if (!delta) return;
+        // Without this the page scrolls as well, and the row runs off the screen
+        event.preventDefault();
+        if (!moveBy(index, index + delta)) return;
+        // The list was rebuilt, so the focus has to follow the row that moved
+        const moved = listEl.children[index + delta];
+        if (moved) moved.querySelector('.row-handle').focus();
+    });
+    return button;
+}
+
+// Dragging works on the drawn rows: the one being dragged follows the pointer,
+// and rows swap places in the DOM as it passes them, so what is on screen is
+// always the order being proposed. The meeting itself is only written when the
+// pointer is released, so a cancelled drag leaves the order exactly as it was.
+function startDrag(event, handle, listEl, from, moveBy) {
+    const row = handle.closest('.row-item');
+    if (!row || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    // Stops the text of the row being selected as the pointer travels
+    event.preventDefault();
+
+    let startY = event.clientY;     // the pointer position the row is drawn from
+    let pointerY = event.clientY;
+    let dragging = false;
+    let frame = 0;
+
+    function draw() {
+        row.style.transform = `translateY(${pointerY - startY}px)`;
+    }
+
+    // Put the row where it now belongs among its siblings, judged by its middle
+    function reorder() {
+        const box = row.getBoundingClientRect();
+        const middle = box.top + box.height / 2;
+        let before = null;
+        for (const other of listEl.children) {
+            if (other === row) continue;
+            const edge = other.getBoundingClientRect();
+            if (middle < edge.top + edge.height / 2) {
+                before = other;
+                break;
+            }
+        }
+        if (before === row.nextElementSibling) return;
+        listEl.insertBefore(row, before);
+        // The row just jumped to a new place in the layout. Move the baseline
+        // by the same amount, so it stays exactly under the pointer.
+        startY += row.getBoundingClientRect().top - box.top;
+    }
+
+    function update() {
+        draw();
+        reorder();
+        draw();
+    }
+
+    // Near the top or bottom of the window the page follows the drag, so a row
+    // can be taken past the edge of a list that is taller than the screen
+    function follow() {
+        if (!dragging) return;
+        const push = pointerY < DRAG_EDGE ? -DRAG_SPEED
+            : pointerY > window.innerHeight - DRAG_EDGE ? DRAG_SPEED : 0;
+        if (push) {
+            const was = window.scrollY;
+            window.scrollBy(0, push);
+            startY -= window.scrollY - was;
+            update();
+        }
+        frame = requestAnimationFrame(follow);
+    }
+
+    function onMove(move) {
+        pointerY = move.clientY;
+        if (!dragging) {
+            if (Math.abs(pointerY - startY) < DRAG_SLOP) return;
+            dragging = true;
+            row.classList.add('row-dragging');
+            listEl.classList.add('row-list-dragging');
+            frame = requestAnimationFrame(follow);
+        }
+        update();
+    }
+
+    function finish(keep) {
+        listEl.removeEventListener('pointermove', onMove);
+        listEl.removeEventListener('pointerup', onUp);
+        listEl.removeEventListener('pointercancel', onCancel);
+        cancelAnimationFrame(frame);
+        row.style.transform = '';
+        row.classList.remove('row-dragging');
+        listEl.classList.remove('row-list-dragging');
+        if (!dragging) return;          // a press that never travelled is not a drag
+        const to = Array.prototype.indexOf.call(listEl.children, row);
+        if (keep && to !== from) moveBy(from, to);
+        else renderSetup();             // redraw from the meeting, order unchanged
+    }
+
+    const onUp = () => finish(true);
+    const onCancel = () => finish(false);
+    // The pointer is captured by the LIST, not by the handle, and this is not a
+    // detail to tidy away. Moving a row with insertBefore takes it out of the
+    // document and puts it back, and a capture is released the moment the
+    // capturing element leaves the document. Captured on the handle, the drag
+    // therefore died at the first reorder: the rest of the gesture went to
+    // whatever was under the pointer and the drop was never seen. The list
+    // itself never moves, so capturing there holds for the whole gesture.
+    listEl.setPointerCapture(event.pointerId);
+    listEl.addEventListener('pointermove', onMove);
+    listEl.addEventListener('pointerup', onUp);
+    listEl.addEventListener('pointercancel', onCancel);
+}
+
 function renderSetup() {
     elements.speakerCount.textContent = t('setup.countSpeakers', { n: state.speakers.length });
     elements.speakerList.replaceChildren();
@@ -336,11 +472,11 @@ function renderSetup() {
         elements.speakerList.appendChild(empty);
     }
     state.speakers.forEach((speaker, index) => {
-        const row = listRow(speaker.name, [
-            iconButton('↑', 'setup.moveUp', () => moveSpeaker(index, -1)),
-            iconButton('↓', 'setup.moveDown', () => moveSpeaker(index, 1)),
-            iconButton('✕', 'setup.remove', () => removeSpeaker(speaker.id)),
-        ]);
+        const row = listRow(
+            speaker.name,
+            dragHandle(elements.speakerList, index, moveSpeaker, speaker.name),
+            [iconButton('✕', 'setup.remove', () => removeSpeaker(speaker.id))],
+        );
         const total = speakerTotal(speaker.id);
         if (total) {
             const chip = document.createElement('span');
@@ -360,11 +496,11 @@ function renderSetup() {
         elements.wordList.appendChild(empty);
     }
     state.words.forEach((word, index) => {
-        const row = listRow(wordLabel(word), [
-            iconButton('↑', 'setup.moveUp', () => moveWord(index, -1)),
-            iconButton('↓', 'setup.moveDown', () => moveWord(index, 1)),
-            iconButton('✕', 'setup.remove', () => removeWord(word.id)),
-        ]);
+        const row = listRow(
+            wordLabel(word),
+            dragHandle(elements.wordList, index, moveWord, wordLabel(word)),
+            [iconButton('✕', 'setup.remove', () => removeWord(word.id))],
+        );
         const total = wordTotal(word.id);
         if (total) {
             const chip = document.createElement('span');
@@ -376,24 +512,23 @@ function renderSetup() {
     });
 }
 
-function move(list, index, delta) {
-    const target = index + delta;
-    if (target < 0 || target >= list.length) return false;
-    const [item] = list.splice(index, 1);
-    list.splice(target, 0, item);
+// Reordering never touches the counts: they are kept against each record's id,
+// so a word keeps its number wherever in the list it ends up.
+function commitMove(list, from, to) {
+    if (to < 0 || to >= list.length || to === from) return false;
+    const [item] = list.splice(from, 1);
+    list.splice(to, 0, item);
+    saveMeeting();
+    renderSetup();
     return true;
 }
 
-function moveSpeaker(index, delta) {
-    if (!move(state.speakers, index, delta)) return;
-    saveMeeting();
-    renderSetup();
+function moveSpeaker(from, to) {
+    return commitMove(state.speakers, from, to);
 }
 
-function moveWord(index, delta) {
-    if (!move(state.words, index, delta)) return;
-    saveMeeting();
-    renderSetup();
+function moveWord(from, to) {
+    return commitMove(state.words, from, to);
 }
 
 function addSpeaker() {

@@ -19,8 +19,10 @@ not part of it. The two apps only link to each other.
 
 Add the speakers for the meeting, and check the filler-word buttons. Nine words
 come ready: `Ah / Um`, `So`, `And`, `But`, `Well`, `You know`, `Like`, `Repeat`,
-`Restart`. Add your club's own, remove what you never hear, and reorder them —
-the order here is the order of the buttons you will be tapping.
+`Restart`. Add your club's own, remove what you never hear, and drag the ⠿
+handle to reorder them — the order here is the order of the buttons you will be
+tapping, so put what you hear most where your thumb already is. The same handle
+works with the keyboard: focus it and use the arrow keys.
 
 ### 2. Count
 
