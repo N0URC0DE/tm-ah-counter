@@ -28,7 +28,9 @@ Press a speaker's row to jump straight to counting for them.
 
 ### 2. Count
 
-The current speaker's name is at the top, with an arrow on each side to move
+A circle for each speaker sits at the top, showing their initials and their
+running total; tap one to go straight to that person. Below it the current
+speaker's name, with an arrow on each side to move
 through the list. Below it, one large button per word, each showing that
 speaker's count.
 

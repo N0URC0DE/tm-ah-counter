@@ -201,6 +201,56 @@ function undoLastTap() {
     else updateCounts();
 }
 
+// A circle for each speaker above the chevrons. At a meeting you go to
+// whoever has just stood up, which stepping one place at a time does not do.
+// They wrap onto another line rather than scrolling sideways, so a speaker is
+// never hidden past an edge the eye has no reason to look at.
+function renderSpeakerDots() {
+    elements.speakerDots.replaceChildren();
+    state.speakers.forEach((speaker) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'speaker-dot';
+        const current = speaker.id === state.currentSpeakerId;
+        dot.classList.toggle('is-current', current);
+        dot.setAttribute('aria-current', current ? 'true' : 'false');
+        // The initials are a glance, not a name. The whole name is on the
+        // button itself, which is what a screen reader reads and what tells
+        // two speakers apart when their initials are the same.
+        dot.title = speaker.name;
+        dot.setAttribute('aria-label', speaker.name);
+
+        const mark = document.createElement('span');
+        mark.textContent = initialsOf(speaker.name);
+        dot.appendChild(mark);
+
+        // The badge is built empty and filled by `updateCounts`, which is the
+        // one place a tap is allowed to touch: a tap must not rebuild these
+        // buttons out from under the thumb that is pressing them.
+        const badge = document.createElement('b');
+        badge.className = 'speaker-dot-count';
+        badge.hidden = true;
+        dot.dataset.speakerId = speaker.id;
+        dot.appendChild(badge);
+
+        dot.addEventListener('click', () => openSpeaker(speaker.id));
+        elements.speakerDots.appendChild(dot);
+    });
+}
+
+// The first letter of each of the first two words: enough to tell a room of
+// speakers apart, short enough to stay legible in a circle. Spread rather
+// than [0], so a letter made of two code units is not cut in half.
+function initialsOf(name) {
+    return name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => [...part][0])
+        .join('')
+        .toUpperCase();
+}
+
 function stepSpeaker(delta) {
     if (!state.speakers.length) return;
     const index = state.speakers.findIndex((speaker) => speaker.id === state.currentSpeakerId);
@@ -242,6 +292,7 @@ function renderCount() {
     const speaker = state.speakers[index];
     elements.speakerName.textContent = speaker.name;
     elements.speakerPosition.textContent = t('count.position', { n: index + 1, total: state.speakers.length });
+    renderSpeakerDots();
     elements.prevSpeaker.disabled = index === 0;
     elements.nextSpeaker.disabled = index === state.speakers.length - 1;
     // The chevrons are mirrored characters: the browser flips them itself in
@@ -286,6 +337,15 @@ function updateCounts() {
         tile.classList.toggle('has-count', n > 0);
     });
     elements.speakerTotal.textContent = String(speakerTotal(speakerId));
+
+    // Every speaker's running total, not just this one's: the point of the
+    // circles is to see who is climbing while you are still counting
+    elements.speakerDots.querySelectorAll('.speaker-dot').forEach((dot) => {
+        const total = speakerTotal(dot.dataset.speakerId);
+        const badge = dot.querySelector('.speaker-dot-count');
+        badge.textContent = String(total);
+        badge.hidden = total === 0;
+    });
 
     const last = state.taps[state.taps.length - 1];
     elements.undoBtn.disabled = !last;
@@ -549,8 +609,9 @@ function commitMove(list, from, to) {
     return true;
 }
 
-// Tapping a speaker in the setup list is the short way back to counting: they
-// become the current speaker and the counting screen opens on them.
+// The one way a speaker becomes the one being counted: the setup list and the
+// circles above the chevrons both come here, so neither can drift from the
+// other. Already on the counting screen, `showView` simply redraws it.
 function openSpeaker(speakerId) {
     if (!findSpeaker(speakerId)) return;
     state.currentSpeakerId = speakerId;
@@ -797,6 +858,7 @@ function cacheElements() {
         'view-report': 'view-report',
         countEmpty: 'count-empty',
         countLive: 'count-live',
+        speakerDots: 'speaker-dots',
         speakerName: 'speaker-name',
         speakerPosition: 'speaker-position',
         prevSpeaker: 'prev-speaker',

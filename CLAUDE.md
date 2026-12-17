@@ -113,6 +113,23 @@ There are no up/down buttons: moving a word nine places meant nine taps.
   and the focus follows it into its new place. That is the keyboard and
   assistive-tech path, and it replaces what the two buttons used to do.
 
+### Moving between speakers (`renderSpeakerDots` in `app.js`)
+A circle per speaker sits above the chevrons on the counting screen, showing
+their initials and their running total. Tapping one goes straight to that
+person. The chevrons stay: they step one place at a time, which is what you
+want when the meeting is running in order.
+
+- Both the circles and the setup list call `openSpeaker`, so there is one
+  owner of ‹this speaker is the one being counted›.
+- The initials are the first letter of each of the first two words. The whole
+  name is the button's `aria-label` and `title`, which is what a screen reader
+  reads and what tells two speakers with the same initials apart.
+- The badge is built once and filled by `updateCounts`. **A tap must never
+  rebuild these buttons**, for the same reason the word tiles are not rebuilt:
+  the thumb is still on them.
+- They wrap onto another line rather than scrolling sideways. A speaker hidden
+  past an edge is a speaker you will not reach while they are talking.
+
 ### The report (`reportRow` in `app.js`)
 The report is the same numbers in two orders: by word, then by speaker. Both
 halves are built by `reportRow`, because at the meeting they are read the same
@@ -294,6 +311,10 @@ rest of the app works from `file://`.
 - [✓] Language toggle: Arabic fully RTL, English fully LTR, choice survives reload
 - [✓] Language switch keeps all counts
 - [✓] Speaker arrows point the right way in both directions
+- [✓] A circle per speaker with their initials; tapping one switches to them and
+      the arrows and the name stay in step with it
+- [✓] The circle badges follow every tap and every undo, and disappear at zero
+- [✓] Twelve speakers wrap onto a second line with none hidden off screen
 - [✓] Pressing a speaker's row opens the counting screen on them, keeps every
       count, and survives a reload; the keyboard reaches the row the same way
 - [✓] A press on a drag handle opens nothing, and a drag opens nothing either

@@ -270,6 +270,58 @@ html, body {
     display: none;
 }
 
+/* One circle per speaker, above the chevrons: a tap goes straight to whoever
+   is standing up. They wrap onto another line instead of scrolling sideways,
+   because a speaker hidden past an edge is a speaker you will not reach in
+   time. 44px is the smallest circle a thumb hits reliably. */
+.speaker-dots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.speaker-dot {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--field-bg);
+    color: var(--label-text);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.speaker-dot.is-current {
+    background: var(--secondary-color);
+    border-color: var(--secondary-color);
+    color: #ffffff;
+}
+
+/* The speaker's running total, so the one to watch is visible while counting */
+.speaker-dot-count {
+    position: absolute;
+    top: -5px;
+    inset-inline-end: -5px;
+    min-width: 19px;
+    padding: 0 4px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--panel-bg);
+    color: var(--dark-text);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 17px;
+    font-variant-numeric: tabular-nums;
+}
+
 .speaker-bar {
     display: flex;
     align-items: center;
