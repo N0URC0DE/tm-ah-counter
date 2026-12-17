@@ -439,9 +439,13 @@ rest of the app works from `file://`.
 - [ ] Theme follows the device **while open** (the in-app browser's colour-scheme
   emulation fires no `change` event, so this needs a real OS switch)
 - [✓] Same layout on a 375px phone and an 800px window (no breakpoints)
-- [✓] Walkthrough, first visit: all 10 steps; each task gate holds until it is
+- [✓] Walkthrough, first visit: all 11 steps; each task gate holds until it is
       really done (speaker typed, tab opened, word tapped) and then moves on by
-      itself; the card never covers the field or buttons the task needs
+      itself; the card never covers the field or buttons the task needs —
+      checked on the live site down to 360×520, where the card slides over the
+      target's lower part and the field above it stays clear
+- [✓] Walkthrough: it does not come back on the next visit (`markSeen()` runs
+      on the dialog's `close` event, so it lands a task after the last press)
 - [✓] Walkthrough, replay with a meeting in progress: gates already met are
       plain steps, gates not met still hold — including from the counting
       screen, with the setup screen never yet drawn
