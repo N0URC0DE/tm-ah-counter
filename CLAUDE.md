@@ -110,6 +110,20 @@ There are no up/down buttons: moving a word nine places meant nine taps.
   and the focus follows it into its new place. That is the keyboard and
   assistive-tech path, and it replaces what the two buttons used to do.
 
+### The report (`reportRow` in `app.js`)
+The report is the same numbers in two orders: by word, then by speaker. Both
+halves are built by `reportRow`, because at the meeting they are read the same
+way — a title, a number, and the lines behind it when you want them.
+
+- Rows are `<details>`, closed on arrival. **Open all / Close all** act on one
+  half each; a button that would change nothing is disabled.
+- `toggle` does not bubble, so each row carries its own listener to keep those
+  buttons honest when a row is opened by hand.
+- A speaker with nothing counted still gets a row that says so. They were in the
+  meeting; a report that leaves them out looks like an oversight.
+- The old ‹One speaker› picker is gone. It was a `<select>`: one person at a
+  time, and a tap before you could read anything.
+
 ### Opening a speaker (`openSpeaker` in `app.js`)
 A speaker's row in the setup list is a button: pressing it makes them the
 current speaker and goes straight to the counting screen. During a meeting that
@@ -269,6 +283,10 @@ rest of the app works from `file://`.
       and the speaker it returns to survives a refresh
 - [✓] Refresh mid-meeting restores speakers, words, counts and current speaker
 - [✓] Report rows are collapsed by default; totals match the sum of their rows
+- [✓] The report reads both ways: by word and by speaker, with the same totals;
+      a speaker with nothing counted still has a row, saying so
+- [✓] Open all / Close all act on their own half only, and a button that would
+      change nothing is disabled, including on an empty meeting
 - [✓] Speaker names and custom words render as literal text, never as HTML
 - [✓] Language toggle: Arabic fully RTL, English fully LTR, choice survives reload
 - [✓] Language switch keeps all counts

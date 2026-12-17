@@ -594,13 +594,14 @@ html, body {
     filter: brightness(0.95);
 }
 
-.row-total {
-    background: none;
-    border-top: 1px solid var(--border-color);
-    border-radius: 0;
-}
-
 /* ------------------------------------------------------------ Report */
+
+/* The two buttons that open or close a whole half of the report at once */
+.report-controls {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.6rem;
+}
 
 .report-list {
     display: flex;
@@ -640,7 +641,7 @@ html, body {
     content: '▾';
 }
 
-.report-word {
+.report-title {
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
@@ -651,7 +652,7 @@ html, body {
     font-variant-numeric: tabular-nums;
 }
 
-.report-speakers {
+.report-lines {
     list-style: none;
     padding: 0 0.9rem 0.75rem;
     display: flex;
@@ -659,7 +660,7 @@ html, body {
     gap: 0.3rem;
 }
 
-.report-speakers li {
+.report-lines li {
     display: flex;
     justify-content: space-between;
     gap: 0.75rem;
@@ -668,7 +669,7 @@ html, body {
     font-size: 0.95rem;
 }
 
-.report-speakers b {
+.report-lines b {
     font-variant-numeric: tabular-nums;
 }
 

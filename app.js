@@ -663,114 +663,109 @@ async function newMeeting() {
 
 function renderReport() {
     elements.reportTotal.textContent = t('report.total', { n: grandTotal() });
+    renderWordRows();
+    renderSpeakerRows();
+    updateReportControls();
+}
 
+// Both halves of the report are read the same way at the meeting: a title, a
+// number, and the lines behind it when you want them. So they are built by one
+// function, and the only difference is which way round the counts are read.
+function reportRow(title, total, lines, emptyText) {
+    const row = document.createElement('details');
+    row.className = 'report-row';
+    // `toggle` does not bubble, so each row tells the buttons itself
+    row.addEventListener('toggle', updateReportControls);
+
+    const head = document.createElement('summary');
+    const name = document.createElement('span');
+    name.className = 'report-title';
+    name.textContent = title;
+    const count = document.createElement('b');
+    count.className = 'report-count';
+    count.textContent = String(total);
+    head.append(name, count);
+    row.appendChild(head);
+
+    if (!lines.length) {
+        const none = document.createElement('p');
+        none.className = 'report-none';
+        none.textContent = emptyText;
+        row.appendChild(none);
+        return row;
+    }
+
+    const list = document.createElement('ul');
+    list.className = 'report-lines';
+    lines.forEach(({ label, n }) => {
+        const item = document.createElement('li');
+        const who = document.createElement('span');
+        who.textContent = label;
+        const value = document.createElement('b');
+        value.textContent = String(n);
+        item.append(who, value);
+        list.appendChild(item);
+    });
+    row.appendChild(list);
+    return row;
+}
+
+function emptyReport(listEl) {
+    const empty = document.createElement('p');
+    empty.className = 'empty-message';
+    empty.textContent = t('report.empty');
+    listEl.replaceChildren(empty);
+}
+
+function renderWordRows() {
     elements.reportList.replaceChildren();
     if (!state.words.length || !state.speakers.length) {
-        const empty = document.createElement('p');
-        empty.className = 'empty-message';
-        empty.textContent = t('report.empty');
-        elements.reportList.appendChild(empty);
-    } else {
-        // One collapsed row per word; opening it shows each speaker's number
-        state.words.forEach((word) => {
-            const row = document.createElement('details');
-            row.className = 'report-row';
-
-            const head = document.createElement('summary');
-            const name = document.createElement('span');
-            name.className = 'report-word';
-            name.textContent = wordLabel(word);
-            const total = document.createElement('b');
-            total.className = 'report-count';
-            total.textContent = String(wordTotal(word.id));
-            head.append(name, total);
-            row.appendChild(head);
-
-            const used = state.speakers.filter((speaker) => countOf(speaker.id, word.id) > 0);
-            if (!used.length) {
-                const none = document.createElement('p');
-                none.className = 'report-none';
-                none.textContent = t('report.noneForWord');
-                row.appendChild(none);
-            } else {
-                const list = document.createElement('ul');
-                list.className = 'report-speakers';
-                used.forEach((speaker) => {
-                    const item = document.createElement('li');
-                    const who = document.createElement('span');
-                    who.textContent = speaker.name;
-                    const n = document.createElement('b');
-                    n.textContent = String(countOf(speaker.id, word.id));
-                    item.append(who, n);
-                    list.appendChild(item);
-                });
-                row.appendChild(list);
-            }
-            elements.reportList.appendChild(row);
-        });
-    }
-
-    renderSpeakerPicker();
-}
-
-function renderSpeakerPicker() {
-    const chosen = elements.reportSpeaker.value;
-    elements.reportSpeaker.replaceChildren();
-
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = t('report.chooseSpeaker');
-    elements.reportSpeaker.appendChild(placeholder);
-
-    state.speakers.forEach((speaker) => {
-        const option = document.createElement('option');
-        option.value = speaker.id;
-        option.textContent = speaker.name;
-        elements.reportSpeaker.appendChild(option);
-    });
-    if (chosen && findSpeaker(chosen)) elements.reportSpeaker.value = chosen;
-
-    renderSpeakerBreakdown();
-}
-
-function renderSpeakerBreakdown() {
-    const speakerId = elements.reportSpeaker.value;
-    elements.reportSpeakerList.replaceChildren();
-    if (!speakerId || !findSpeaker(speakerId)) return;
-
-    const rows = state.words
-        .map((word) => ({ word, n: countOf(speakerId, word.id) }))
-        .filter((row) => row.n > 0);
-
-    if (!rows.length) {
-        const empty = document.createElement('li');
-        empty.className = 'empty-message';
-        empty.textContent = t('report.speakerEmpty');
-        elements.reportSpeakerList.appendChild(empty);
+        emptyReport(elements.reportList);
         return;
     }
-
-    rows.forEach(({ word, n }) => {
-        const item = document.createElement('li');
-        item.className = 'row-item';
-        const label = document.createElement('span');
-        label.className = 'row-label';
-        label.textContent = wordLabel(word);
-        const count = document.createElement('b');
-        count.textContent = String(n);
-        item.append(label, count);
-        elements.reportSpeakerList.appendChild(item);
+    state.words.forEach((word) => {
+        const lines = state.speakers
+            .map((speaker) => ({ label: speaker.name, n: countOf(speaker.id, word.id) }))
+            .filter((line) => line.n > 0);
+        elements.reportList.appendChild(
+            reportRow(wordLabel(word), wordTotal(word.id), lines, t('report.noneForWord')),
+        );
     });
+}
 
-    const totalRow = document.createElement('li');
-    totalRow.className = 'row-item row-total';
-    const label = document.createElement('span');
-    label.className = 'row-label';
-    label.textContent = t('report.totalLabel');
-    const count = document.createElement('b');
-    count.textContent = String(speakerTotal(speakerId));
-    totalRow.append(label, count);
-    elements.reportSpeakerList.appendChild(totalRow);
+function renderSpeakerRows() {
+    elements.reportPeople.replaceChildren();
+    if (!state.words.length || !state.speakers.length) {
+        emptyReport(elements.reportPeople);
+        return;
+    }
+    state.speakers.forEach((speaker) => {
+        const lines = state.words
+            .map((word) => ({ label: wordLabel(word), n: countOf(speaker.id, word.id) }))
+            .filter((line) => line.n > 0);
+        elements.reportPeople.appendChild(
+            reportRow(speaker.name, speakerTotal(speaker.id), lines, t('report.speakerEmpty')),
+        );
+    });
+}
+
+// Opening nine rows one at a time to read a report out loud is nobody's idea
+// of a good time, so each half can be opened or closed in one press.
+function setAllOpen(listEl, open) {
+    listEl.querySelectorAll('details').forEach((row) => { row.open = open; });
+    updateReportControls();
+}
+
+// A button that would change nothing is disabled rather than silently idle
+function updateReportControls() {
+    [
+        [elements.reportList, elements.wordsOpen, elements.wordsClose],
+        [elements.reportPeople, elements.peopleOpen, elements.peopleClose],
+    ].forEach(([listEl, openBtn, closeBtn]) => {
+        const rows = [...listEl.querySelectorAll('details')];
+        openBtn.disabled = !rows.length || rows.every((row) => row.open);
+        closeBtn.disabled = !rows.length || rows.every((row) => !row.open);
+    });
 }
 
 /* ------------------------------------------------------------------ confirm */
@@ -818,8 +813,11 @@ function cacheElements() {
         wordCount: 'word-count',
         reportList: 'report-list',
         reportTotal: 'report-total',
-        reportSpeaker: 'report-speaker',
-        reportSpeakerList: 'report-speaker-list',
+        reportPeople: 'report-people',
+        wordsOpen: 'words-open',
+        wordsClose: 'words-close',
+        peopleOpen: 'people-open',
+        peopleClose: 'people-close',
         confirm: 'confirm',
         confirmTitle: 'confirm-title',
         confirmText: 'confirm-text',
@@ -887,7 +885,10 @@ function setupEventListeners() {
     document.getElementById('add-word').addEventListener('click', addWord);
     document.getElementById('reset-meeting').addEventListener('click', newMeeting);
 
-    elements.reportSpeaker.addEventListener('change', renderSpeakerBreakdown);
+    elements.wordsOpen.addEventListener('click', () => setAllOpen(elements.reportList, true));
+    elements.wordsClose.addEventListener('click', () => setAllOpen(elements.reportList, false));
+    elements.peopleOpen.addEventListener('click', () => setAllOpen(elements.reportPeople, true));
+    elements.peopleClose.addEventListener('click', () => setAllOpen(elements.reportPeople, false));
 
     elements.confirmOk.addEventListener('click', () => settleConfirm(true));
     document.getElementById('confirm-cancel').addEventListener('click', () => settleConfirm(false));

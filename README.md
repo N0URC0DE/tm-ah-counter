@@ -39,9 +39,11 @@ clever.
 
 ### 3. Report
 
-Grouped by word, every row collapsed. The row shows the word and its total for
-the meeting; tap it to see each speaker and their number. **One speaker** below
-gives one person's own full breakdown, to show them in private.
+The same numbers twice, in the two orders you need them. **By word**: each word
+and its total for the meeting; tap it to see who said it. **By speaker**: each
+speaker and their total; tap them to see their words. Every row starts closed,
+and each half has **Open all** and **Close all** so you are not tapping your way
+through a list while the room waits.
 
 The report is numbers. It writes no commentary, no ranking and no suggested
 script: how you deliver it is yours to decide.
