@@ -84,9 +84,12 @@ the live page and a modal dialog over it would make its card unclickable.
 `tour.start()` closes any open modal for the same reason.
 
 ### Three screens, one page
-`showView()` toggles `hidden` on `#view-count` / `#view-setup` / `#view-report`
-and marks the tab. A meeting with no speakers opens on **Setup**, since there is
-nothing to do on the counting screen yet.
+`showView()` toggles `hidden` on `#view-setup` / `#view-count` / `#view-report`
+and marks the tab. The tabs sit in the order the role is done — set up, count,
+report — so Setup is not stranded in the middle of a sequence it begins. A
+meeting with no speakers opens on **Setup**, since there is nothing to do on
+the counting screen yet; once there are speakers it opens on **Count**, which
+is where you are during the meeting.
 
 ### Reordering (`dragHandle` / `startDrag` in `app.js`)
 Both setup lists are reordered by dragging the ⠿ handle at the start of a row.

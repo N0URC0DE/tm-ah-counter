@@ -216,7 +216,7 @@ function stepSpeaker(delta) {
 
 function showView(name) {
     currentView = name;
-    ['count', 'setup', 'report'].forEach((view) => {
+    ['setup', 'count', 'report'].forEach((view) => {
         elements[`view-${view}`].hidden = view !== name;
     });
     elements.views.querySelectorAll('.view-tab').forEach((tab) => {
