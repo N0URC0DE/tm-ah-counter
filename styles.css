@@ -596,11 +596,18 @@ html, body {
 
 /* ------------------------------------------------------------ Report */
 
-/* The two buttons that open or close a whole half of the report at once */
+/* The two buttons that open or close a whole half of the report at once.
+   They sit at the end of the heading row, which was otherwise bare, and they
+   are smaller than a normal small button so the pair fits beside the title on
+   a narrow phone. */
 .report-controls {
     display: flex;
-    gap: 0.4rem;
-    margin-bottom: 0.6rem;
+    gap: 0.35rem;
+}
+
+.report-controls .btn {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.75rem;
 }
 
 .report-list {
