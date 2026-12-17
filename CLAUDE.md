@@ -130,6 +130,23 @@ want when the meeting is running in order.
 - They wrap onto another line rather than scrolling sideways. A speaker hidden
   past an edge is a speaker you will not reach while they are talking.
 
+### Past meetings (`archiveMeeting` / `renderHistory` in `app.js`)
+
+Modelled on the Timer's Session History, at the user's request. It sits at the
+bottom of **Setup**, under the New meeting button that fills it — not in the
+report, which is for the meeting being counted now.
+
+- `newMeeting()` files the meeting before it clears it, and only when something
+  was counted. The question it asks says which of the two is about to happen:
+  claiming to file an empty meeting would be a lie.
+- A filed meeting is a `details` row built like a report row, because it is
+  one — same `linesList()`, same open/close buttons. Both readings live in the
+  one row, so each carries a small heading of its own.
+- The ✕ sits inside the `summary`, so its handler calls `preventDefault()`:
+  without it the press to delete would also open the row.
+- `meetingDate()` formats in the app's language but forces Latin digits
+  (`-u-nu-latn`), because every other number on the page uses them.
+
 ### The report (`reportRow` in `app.js`)
 The report is the same numbers in two orders: by word, then by speaker. Both
 halves are built by `reportRow`, because at the meeting they are read the same
@@ -231,7 +248,8 @@ open, so the words and the language are current.
 
 ## Data model
 
-One record in `localStorage` under `ahcounter_meeting`:
+The meeting being counted, one record in `localStorage` under
+`ahcounter_meeting`:
 
 ```js
 {
@@ -251,6 +269,26 @@ One record in `localStorage` under `ahcounter_meeting`:
 - `readMeeting()` is the only reader. It survives corrupted JSON, drops counts
   and taps that point at speakers or words no longer there, and falls back to a
   usable meeting rather than leaving the app broken mid-meeting.
+Meetings already finished, under `ahcounter_history`, newest first:
+
+```js
+[{
+  id,                            // the meeting's startedAt, as a string
+  at,                            // when it began
+  speakers: [{ name, n }],       // everyone on the list, zeros included
+  words:    [{ en, ar, n }]      // only the words actually heard
+}]
+```
+
+- **Names, not ids.** The speakers and the word buttons stay behind for the
+  next meeting, so one renamed or removed next week would otherwise rewrite
+  what last week's report says. A word keeps both labels, so a meeting filed in
+  Arabic still reads in English afterwards.
+- **A separate key on purpose.** The meeting is written whole on every tap;
+  the archive is not, and a damaged archive must not be able to stop a meeting
+  that is running. `readHistory()` returns `[]` rather than throwing.
+- A speaker who said nothing is kept at zero — that is a result, and the live
+  report shows it too. A word nobody said is dropped.
 - Other keys: `ahcounter_lang`, `ahcounter_theme`, `ahcounter_tour_seen`.
 
 ---
@@ -266,6 +304,10 @@ One record in `localStorage` under `ahcounter_meeting`:
 - Switching speakers, theme or language never mutates counts.
 - **Reordering never mutates counts.** Counts and taps are held against each
   record's `id`, so a word keeps its number wherever it lands.
+- **A finished meeting is read-only.** Nothing is ever counted into an archived
+  meeting, and nothing but `renderHistory()` and `removeMeeting()` touches it.
+- **`renderSetup()` never rebuilds the archive.** A past meeting the user has
+  opened must survive adding a speaker on the same screen.
 - Removing a speaker or a word asks first and says what data goes with it
   (`askConfirm()`); Escape counts as No.
 - Counts are integers, never negative (`addCount()` clamps and deletes zeros).
@@ -344,6 +386,24 @@ rest of the app works from `file://`.
       screen, with the setup screen never yet drawn
 - [✓] Walkthrough: the app stays usable underneath, Escape closes it, and
       switching language mid-tour redraws the step
+- [✓] Past meetings: New meeting files the meeting, clears the counts, and the
+      filed row shows the date, how many spoke, the total, and both readings;
+      newest first; survives a reload
+- [✓] Past meetings: an empty meeting files nothing, and the question says so
+      rather than promising to file it
+- [✓] Past meetings: ✕ asks first, Escape and Cancel delete nothing, the press
+      does not open the row (mouse and keyboard alike), and what is left
+      persists
+- [✓] Past meetings: a speaker who said nothing is filed at zero; a speaker
+      renamed or removed afterwards does not change what a filed meeting says
+- [✓] Past meetings: a meeting filed in one language reads in the other —
+      built-in words follow the language, a typed word stays as typed
+- [✓] Past meetings: a row the user has opened survives adding a speaker on the
+      same screen
+- [✓] Past meetings: Expand all / Collapse all act on this section only, and
+      each disables itself when it would change nothing
+- [✓] Past meetings: the ✕ keeps 18px from the total, and at 320px the row
+      still does not overflow — only the English heading takes a second line
 - [✓] Briefing: four slides, live word list, arrow keys page through
 - [✓] The app plays no sound in any state
 - [✓] The Timer link opens the Timer app

@@ -26,6 +26,13 @@ works with the keyboard: focus it and use the arrow keys.
 
 Press a speaker's row to jump straight to counting for them.
 
+At the bottom of this screen, **New meeting** files the meeting you have just
+finished under **Past meetings** and then clears the counts for the next one.
+The speakers and the word buttons stay, so a club that meets every week sets up
+once. Open any past meeting to read its numbers again — by speaker and by word,
+exactly as the report showed them on the day — or delete one with ✕. If nothing
+was counted, nothing is filed.
+
 ### 2. Count
 
 A circle for each speaker sits at the top, showing their initials and their
@@ -87,7 +94,7 @@ If the Timer ever moves, change `TIMER_URL` at the top of `app.js`.
 
 Everything lives in your own browser's `localStorage`, under keys starting with
 `ahcounter_`. Nothing is sent anywhere. Clearing your browser's site data for
-this app clears the meeting with it.
+this app clears the meeting — and every past meeting — with it.
 
 ---
 

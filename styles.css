@@ -738,15 +738,30 @@ html, body {
     color: var(--label-text);
 }
 
-#report-speaker {
-    padding: 0.8rem 0.9rem;
-    border: 2px solid var(--field-border);
-    border-radius: 12px;
-    background: var(--field-bg);
-    color: var(--dark-text);
-    font-size: 1rem;
-    font-family: inherit;
-    cursor: pointer;
+/* ------------------------------------------------- Past meetings */
+
+/* A filed meeting is a report row, so it borrows that look whole. Two things
+   are its own: the date carries a second line saying how many spoke, and the
+   row holds both readings of the numbers at once, so each needs a label. */
+.history-when {
+    display: block;
+    font-weight: 400;
+    font-size: 0.8rem;
+    color: var(--label-text);
+    font-variant-numeric: tabular-nums;
+}
+
+/* The delete button lands between the total and the row's own arrow, and the
+   two either side of it are both things you press. Room on each side, so a
+   thumb reaching for one cannot find the other. */
+.history-row summary .btn-row {
+    margin-inline: 0.6rem;
+}
+
+.history-group {
+    padding: 0.6rem 0.9rem 0;
+    font-size: 0.8rem;
+    color: var(--label-text);
 }
 
 /* ------------------------------------------------------------ Buttons */

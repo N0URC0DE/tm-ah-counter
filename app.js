@@ -6,6 +6,7 @@
 const TIMER_URL = 'https://tm-timer.nourcode.com/';
 
 const STORAGE_KEY = 'ahcounter_meeting';
+const HISTORY_KEY = 'ahcounter_history';
 
 // Built-in buttons carry both labels and follow the language. A word the
 // user adds is one string, shown as typed in either language.
@@ -22,6 +23,10 @@ const BUILT_IN_WORDS = [
 ];
 
 let state = defaultMeeting();
+// Meetings already finished, newest first. Deliberately not part of `state`:
+// the meeting is written to storage whole, and the archive must not be
+// rewritten every time somebody taps a word.
+let past = [];
 let currentView = 'count';
 
 const elements = {};
@@ -705,12 +710,21 @@ async function removeWord(wordId) {
 }
 
 async function newMeeting() {
+    // Asked two different ways, because two different things happen: with
+    // counts on the board the meeting is filed before it is cleared, and with
+    // none there is nothing to file, which the question should not pretend.
+    const total = grandTotal();
     const ok = await askConfirm({
         title: t('confirm.newMeetingTitle'),
-        text: t('confirm.newMeetingText', { n: grandTotal() }),
-        okLabel: t('confirm.newMeetingOk'),
+        text: total ? t('confirm.newMeetingText', { n: total }) : t('confirm.newMeetingEmpty'),
+        okLabel: total ? t('confirm.newMeetingOk') : t('confirm.newMeetingEmptyOk'),
     });
     if (!ok) return;
+
+    if (total > 0) {
+        past.unshift(archiveMeeting());
+        saveHistory();
+    }
 
     state.counts = {};
     state.taps = [];
@@ -718,6 +732,7 @@ async function newMeeting() {
     state.currentSpeakerId = state.speakers.length ? state.speakers[0].id : null;
     saveMeeting();
     renderSetup();
+    renderHistory();
 }
 
 /* ---------------------------------------------------------- report rendering */
@@ -726,7 +741,7 @@ function renderReport() {
     elements.reportTotal.textContent = t('report.total', { n: grandTotal() });
     renderWordRows();
     renderSpeakerRows();
-    updateReportControls();
+    updateOpenControls();
 }
 
 // Both halves of the report are read the same way at the meeting: a title, a
@@ -736,7 +751,7 @@ function reportRow(title, total, lines, emptyText) {
     const row = document.createElement('details');
     row.className = 'report-row';
     // `toggle` does not bubble, so each row tells the buttons itself
-    row.addEventListener('toggle', updateReportControls);
+    row.addEventListener('toggle', updateOpenControls);
 
     const head = document.createElement('summary');
     const name = document.createElement('span');
@@ -756,6 +771,13 @@ function reportRow(title, total, lines, emptyText) {
         return row;
     }
 
+    row.appendChild(linesList(lines));
+    return row;
+}
+
+// The lines behind a number, wherever they are read: the live report and a
+// filed meeting show the same thing, so they are built in one place.
+function linesList(lines) {
     const list = document.createElement('ul');
     list.className = 'report-lines';
     lines.forEach(({ label, n }) => {
@@ -767,8 +789,7 @@ function reportRow(title, total, lines, emptyText) {
         item.append(who, value);
         list.appendChild(item);
     });
-    row.appendChild(list);
-    return row;
+    return list;
 }
 
 function emptyReport(listEl) {
@@ -814,19 +835,201 @@ function renderSpeakerRows() {
 // of a good time, so each half can be opened or closed in one press.
 function setAllOpen(listEl, open) {
     listEl.querySelectorAll('details').forEach((row) => { row.open = open; });
-    updateReportControls();
+    updateOpenControls();
 }
 
 // A button that would change nothing is disabled rather than silently idle
-function updateReportControls() {
+function updateOpenControls() {
     [
         [elements.reportList, elements.wordsOpen, elements.wordsClose],
         [elements.reportPeople, elements.peopleOpen, elements.peopleClose],
+        [elements.historyList, elements.historyOpen, elements.historyClose],
     ].forEach(([listEl, openBtn, closeBtn]) => {
         const rows = [...listEl.querySelectorAll('details')];
         openBtn.disabled = !rows.length || rows.every((row) => row.open);
         closeBtn.disabled = !rows.length || rows.every((row) => !row.open);
     });
+}
+
+/* ----------------------------------------------------------- past meetings */
+
+// Read once, at startup. Anything unreadable gives an empty archive rather
+// than an exception: these are last month's numbers, and losing them must
+// never be able to stop the meeting that is about to start.
+function readHistory() {
+    let raw = null;
+    try {
+        raw = localStorage.getItem(HISTORY_KEY);
+    } catch (error) {
+        return [];
+    }
+    if (!raw) return [];
+
+    let saved;
+    try {
+        saved = JSON.parse(raw);
+    } catch (error) {
+        return [];
+    }
+    if (!Array.isArray(saved)) return [];
+
+    return saved
+        .filter((meeting) => meeting && typeof meeting === 'object')
+        .map((meeting) => ({
+            id: typeof meeting.id === 'string' ? meeting.id : '',
+            at: Number(meeting.at) || 0,
+            speakers: readArchivedSpeakers(meeting.speakers),
+            words: readArchivedWords(meeting.words),
+        }))
+        .filter((meeting) => meeting.id && meeting.speakers.length);
+}
+
+function readArchivedSpeakers(lines) {
+    if (!Array.isArray(lines)) return [];
+    return lines
+        .filter((line) => line && typeof line.name === 'string' && Number(line.n) >= 0)
+        .map((line) => ({ name: line.name, n: Math.max(0, Math.floor(Number(line.n))) }));
+}
+
+// A word keeps both of its labels, so a meeting filed in Arabic still reads
+// in English when the language is switched afterwards
+function readArchivedWords(lines) {
+    if (!Array.isArray(lines)) return [];
+    return lines
+        .filter((line) => line && typeof line.en === 'string' && Number(line.n) > 0)
+        .map((line) => ({
+            en: line.en,
+            ar: typeof line.ar === 'string' ? line.ar : line.en,
+            n: Math.floor(Number(line.n)),
+        }));
+}
+
+function saveHistory() {
+    try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(past));
+    } catch (error) {
+        // Storage full or unavailable: the meeting still works for this visit
+    }
+}
+
+// What is kept of a finished meeting: its names as they read on the day, and
+// its numbers. Not the ids. The speakers and the word buttons stay behind for
+// the next meeting, so one renamed or removed next week would otherwise
+// rewrite what last week's report says.
+function archiveMeeting() {
+    return {
+        id: String(state.startedAt),
+        at: state.startedAt,
+        // Everyone who was on the list, zero included: a speaker with nothing
+        // counted is the best result there is, and the report says so too.
+        // A word nobody said is the opposite — nothing to record.
+        speakers: state.speakers.map((speaker) => ({ name: speaker.name, n: speakerTotal(speaker.id) })),
+        words: state.words
+            .map((word) => ({ en: word.en, ar: word.ar, n: wordTotal(word.id) }))
+            .filter((line) => line.n > 0),
+    };
+}
+
+function meetingTotal(meeting) {
+    return meeting.speakers.reduce((sum, line) => sum + line.n, 0);
+}
+
+// The date reads in the app's language but with the same digits as the counts
+// beside it: `nu-latn` keeps Arabic on the numerals the rest of the page uses.
+function meetingDate(at) {
+    if (!at) return '';
+    const date = new Date(at);
+    const arabic = window.I18N && window.I18N.lang === 'ar';
+    try {
+        return date.toLocaleString(arabic ? 'ar-EG-u-nu-latn' : 'en-GB', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    } catch (error) {
+        return date.toLocaleString();
+    }
+}
+
+// Rebuilt only when the archive itself changes or the language does, never
+// from `renderSetup`: a row the user has opened must survive adding a speaker.
+function renderHistory() {
+    elements.historyList.replaceChildren();
+    if (!past.length) {
+        const empty = document.createElement('p');
+        empty.className = 'empty-message';
+        empty.textContent = t('history.empty');
+        elements.historyList.appendChild(empty);
+        updateOpenControls();
+        return;
+    }
+    past.forEach((meeting) => elements.historyList.appendChild(historyRow(meeting)));
+    updateOpenControls();
+}
+
+// A filed meeting reads like a report row, because that is what it is: the
+// same numbers, read the same two ways, a week later.
+function historyRow(meeting) {
+    const row = document.createElement('details');
+    row.className = 'report-row history-row';
+    row.addEventListener('toggle', updateOpenControls);
+
+    const head = document.createElement('summary');
+    const name = document.createElement('span');
+    name.className = 'report-title';
+    const when = document.createElement('span');
+    when.textContent = meetingDate(meeting.at);
+    const who = document.createElement('small');
+    who.className = 'history-when';
+    who.textContent = t('setup.countSpeakers', { n: meeting.speakers.length });
+    name.append(when, who);
+
+    const count = document.createElement('b');
+    count.className = 'report-count';
+    count.textContent = String(meetingTotal(meeting));
+
+    const remove = iconButton('✕', 'history.remove', (event) => {
+        // The button sits inside the summary, so its press is also a press on
+        // the summary: without this the row would open on the way to deleting
+        event.preventDefault();
+        event.stopPropagation();
+        removeMeeting(meeting.id);
+    });
+
+    head.append(name, count, remove);
+    row.appendChild(head);
+
+    row.append(
+        historyGroup(t('report.bySpeaker'), meeting.speakers.map((line) => ({ label: line.name, n: line.n }))),
+        historyGroup(t('report.byWord'), meeting.words.map((line) => ({ label: wordLabel(line), n: line.n }))),
+    );
+    return row;
+}
+
+// Both readings live in one row here, so each needs saying which it is; in
+// the live report a whole section heading does that job.
+function historyGroup(title, lines) {
+    const group = document.createDocumentFragment();
+    const heading = document.createElement('h3');
+    heading.className = 'history-group';
+    heading.textContent = title;
+    group.append(heading, linesList(lines));
+    return group;
+}
+
+async function removeMeeting(id) {
+    const meeting = past.find((item) => item.id === id);
+    if (!meeting) return;
+    const ok = await askConfirm({
+        title: t('confirm.removeMeetingTitle', { date: meetingDate(meeting.at) }),
+        text: t('confirm.removeMeetingText', { n: meetingTotal(meeting) }),
+    });
+    if (!ok) return;
+    past = past.filter((item) => item.id !== id);
+    saveHistory();
+    renderHistory();
 }
 
 /* ------------------------------------------------------------------ confirm */
@@ -880,6 +1083,9 @@ function cacheElements() {
         wordsClose: 'words-close',
         peopleOpen: 'people-open',
         peopleClose: 'people-close',
+        historyList: 'history-list',
+        historyOpen: 'history-open',
+        historyClose: 'history-close',
         confirm: 'confirm',
         confirmTitle: 'confirm-title',
         confirmText: 'confirm-text',
@@ -951,6 +1157,8 @@ function setupEventListeners() {
     elements.wordsClose.addEventListener('click', () => setAllOpen(elements.reportList, false));
     elements.peopleOpen.addEventListener('click', () => setAllOpen(elements.reportPeople, true));
     elements.peopleClose.addEventListener('click', () => setAllOpen(elements.reportPeople, false));
+    elements.historyOpen.addEventListener('click', () => setAllOpen(elements.historyList, true));
+    elements.historyClose.addEventListener('click', () => setAllOpen(elements.historyList, false));
 
     elements.confirmOk.addEventListener('click', () => settleConfirm(true));
     document.getElementById('confirm-cancel').addEventListener('click', () => settleConfirm(false));
@@ -963,6 +1171,7 @@ function setupEventListeners() {
             renderCount();
             renderSetup();
             renderReport();
+            renderHistory();
         });
     }
 }
@@ -1015,6 +1224,7 @@ function setupInstall() {
 function init() {
     cacheElements();
     state = readMeeting();
+    past = readHistory();
     markMeeting();
     document.getElementById('timer-link').href = TIMER_URL;
     setupEventListeners();
@@ -1022,6 +1232,7 @@ function init() {
     setupInstall();
     // Counting is the screen this app exists for, but with nobody to count
     // there is nothing to do on it: a new meeting starts in Setup.
+    renderHistory();
     showView(state.speakers.length ? 'count' : 'setup');
 }
 

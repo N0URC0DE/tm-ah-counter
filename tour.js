@@ -65,6 +65,11 @@
                 focus: '#speaker-input',
             },
             {
+                target: '#setup-history',
+                title: t('tour.history.title'),
+                text: t('tour.history.text'),
+            },
+            {
                 target: tabFor('count'),
                 title: t('tour.openCount.title'),
                 text: t('tour.openCount.text'),
