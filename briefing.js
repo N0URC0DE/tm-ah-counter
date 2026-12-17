@@ -38,14 +38,15 @@
     }
 
     // The buttons actually set up for this meeting, so the room hears the
-    // same words that will be counted.
+    // same words that will be counted -- which is this language's list, not
+    // every word the app is holding.
     function wordsSlide() {
         return {
             title: t('brief.3.title'),
             render(into) {
                 const chips = document.createElement('div');
                 chips.className = 'briefing-words';
-                state.words.forEach((word) => {
+                currentWords().forEach((word) => {
                     const chip = document.createElement('span');
                     chip.textContent = wordLabel(word);
                     chips.appendChild(chip);
@@ -112,6 +113,17 @@
         if (target < 0) return;
         if (target >= slides.length) dialog.close();
         else show(target);
+    }
+
+    // Switching language used to leave the open briefing in the old one. It
+    // matters more now that the words are a different list per language, not
+    // the same list relabelled: what is on screen would be the wrong words.
+    if (window.I18N) {
+        window.I18N.onChange(() => {
+            if (!dialog.open) return;
+            slides = buildSlides();
+            show(index);
+        });
     }
 
     nextBtn.addEventListener('click', () => step(1));

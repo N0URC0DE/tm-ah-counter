@@ -24,12 +24,22 @@ handle to reorder them — the order here is the order of the buttons you will b
 tapping, so put what you hear most where your thumb already is. The same handle
 works with the keyboard: focus it and use the arrow keys.
 
+**✎** edits a name or a word that came out wrong, and **nothing counted
+against it is lost** — the numbers are held against the record, not against what
+it is called. Two speakers may share a name; the room sometimes holds two Omars.
+A word may not appear twice in the same list.
+
+**The word lists are one per language.** What you add or edit in Arabic is
+Arabic, and English keeps its own list — nothing is translated behind your
+back. Both start from the same nine words, and once you delete one it is gone:
+it will not come back on the next visit, or the next meeting.
+
 Press a speaker's row to jump straight to counting for them.
 
 At the bottom of this screen, **New meeting** files the meeting you have just
 finished under **Past meetings** and then clears everything of it: the speakers
-and their counts. Only the word buttons stay, because those are your club's
-habits, not this week's agenda. Open any past meeting to read its numbers again
+and their counts. Only the word buttons stay — in both languages — because
+those are your club's habits, not this week's agenda. Open any past meeting to read its numbers again
 — by speaker and by word, exactly as the report showed them on the day — or
 delete one with ✕.
 

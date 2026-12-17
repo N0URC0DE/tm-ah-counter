@@ -8,8 +8,8 @@ const TIMER_URL = 'https://tm-timer.nourcode.com/';
 const STORAGE_KEY = 'ahcounter_meeting';
 const HISTORY_KEY = 'ahcounter_history';
 
-// Built-in buttons carry both labels and follow the language. A word the
-// user adds is one string, shown as typed in either language.
+// The seed for every language's word list: one entry per language, taken
+// once at the start. After that each list is the user's own.
 const BUILT_IN_WORDS = [
     { id: 'ah', en: 'Ah / Um', ar: 'أه / إمم' },
     { id: 'so', en: 'So', ar: 'إذن' },
@@ -21,6 +21,28 @@ const BUILT_IN_WORDS = [
     { id: 'repeat', en: 'Repeat', ar: 'تكرار' },
     { id: 'restart', en: 'Restart', ar: 'إعادة بدء' },
 ];
+
+// The language the app is reading in, which is also the list of words it is
+// counting with. Everything that asks "which words?" asks this first.
+function uiLang() {
+    return window.I18N ? window.I18N.lang : 'en';
+}
+
+function knownLangs() {
+    return window.I18N ? window.I18N.langs : ['en'];
+}
+
+// Each language starts from the same nine words and then goes its own way:
+// two separate lists, seeded once. A word added in Arabic is an Arabic word,
+// and a word deleted is deleted for good -- nothing re-seeds a list that
+// somebody has emptied on purpose.
+function defaultWords() {
+    return knownLangs().flatMap((lang) => BUILT_IN_WORDS.map((word) => ({
+        id: `${lang}-${word.id}`,
+        lang,
+        text: word[lang],
+    })));
+}
 
 let state = defaultMeeting();
 // Meetings already finished, newest first. Deliberately not part of `state`:
@@ -40,7 +62,7 @@ function t(key, vars) {
 function defaultMeeting() {
     return {
         speakers: [],
-        words: BUILT_IN_WORDS.map((word) => ({ ...word, custom: false })),
+        words: defaultWords(),
         counts: {},
         taps: [],
         currentSpeakerId: null,
@@ -50,6 +72,37 @@ function defaultMeeting() {
 
 // The only way the meeting is read: anything missing or corrupted falls back
 // to a usable meeting rather than leaving the app broken mid-session.
+// Before the lists were split, one word carried both labels and showed in
+// both languages. So each language inherits every word that was there, and the
+// copy in the language on screen keeps the id -- which is where the counts
+// hang, so none of them move.
+function readWords(list) {
+    const words = [];
+    const used = new Set();
+    const here = uiLang();
+    const langs = knownLangs();
+    list.forEach((word) => {
+        if (!word || typeof word.id !== 'string' || used.has(word.id)) return;
+        if (typeof word.text === 'string') {
+            if (!langs.includes(word.lang)) return;
+            used.add(word.id);
+            words.push({ id: word.id, lang: word.lang, text: word.text });
+            return;
+        }
+        if (typeof word.en !== 'string') return;
+        const label = (lang) => (typeof word[lang] === 'string' ? word[lang] : word.en);
+        used.add(word.id);
+        words.push({ id: word.id, lang: here, text: label(here) });
+        langs.filter((lang) => lang !== here).forEach((lang) => {
+            const twin = `${lang}-${word.id}`;
+            if (used.has(twin)) return;
+            used.add(twin);
+            words.push({ id: twin, lang, text: label(lang) });
+        });
+    });
+    return words;
+}
+
 function readMeeting() {
     let raw = null;
     try {
@@ -75,15 +128,11 @@ function readMeeting() {
             .map((speaker) => ({ id: speaker.id, name: speaker.name }));
     }
 
-    if (Array.isArray(saved.words) && saved.words.length) {
-        meeting.words = saved.words
-            .filter((word) => word && typeof word.id === 'string' && typeof word.en === 'string')
-            .map((word) => ({
-                id: word.id,
-                en: word.en,
-                ar: typeof word.ar === 'string' ? word.ar : word.en,
-                custom: Boolean(word.custom),
-            }));
+    // No length check here, deliberately. An empty list is an answer, not a
+    // gap: reading it as "nothing saved" is what used to hand the nine default
+    // words back to somebody who had just deleted every one of them.
+    if (Array.isArray(saved.words)) {
+        meeting.words = readWords(saved.words);
     }
 
     const speakerIds = new Set(meeting.speakers.map((speaker) => speaker.id));
@@ -168,11 +217,23 @@ function findSpeaker(speakerId) {
     return state.speakers.find((speaker) => speaker.id === speakerId) || null;
 }
 
-// A built-in word follows the language; a word the user typed is shown as typed
+// A word belongs to one language and reads there exactly as it was typed
 function wordLabel(word) {
-    if (!word) return '';
-    const lang = window.I18N ? window.I18N.lang : 'en';
-    return word[lang] || word.en;
+    return word ? word.text : '';
+}
+
+// The words of the language on screen, in their own order: the list behind the
+// setup rows and the counting grid alike
+function currentWords() {
+    const lang = uiLang();
+    return state.words.filter((word) => word.lang === lang);
+}
+
+// Those, plus any word that was counted in the other language. Switching
+// language mid-meeting must never make a number already recorded disappear.
+function reportWords() {
+    const lang = uiLang();
+    return state.words.filter((word) => word.lang === lang || wordTotal(word.id) > 0);
 }
 
 function newId(prefix) {
@@ -304,14 +365,15 @@ function renderCount() {
     // Arabic, where the previous speaker sits on the right. Swapping them
     // here as well would flip them back.
 
+    const words = currentWords();
     elements.wordGrid.replaceChildren();
-    if (!state.words.length) {
+    if (!words.length) {
         const empty = document.createElement('p');
         empty.className = 'empty-message';
         empty.textContent = t('count.noWords');
         elements.wordGrid.appendChild(empty);
     }
-    state.words.forEach((word) => {
+    words.forEach((word) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'word-tile';
@@ -562,7 +624,10 @@ function renderSetup() {
         const row = listRow(
             speaker.name,
             dragHandle(elements.speakerList, index, moveSpeaker, speaker.name),
-            [iconButton('✕', 'setup.remove', () => removeSpeaker(speaker.id))],
+            [
+                iconButton('✎', 'setup.rename', () => renameSpeaker(speaker.id)),
+                iconButton('✕', 'setup.remove', () => removeSpeaker(speaker.id)),
+            ],
             {
                 title: t('setup.openSpeaker', { name: speaker.name }),
                 run: () => openSpeaker(speaker.id),
@@ -578,19 +643,23 @@ function renderSetup() {
         elements.speakerList.appendChild(row);
     });
 
-    elements.wordCount.textContent = t('setup.countWords', { n: state.words.length });
+    const words = currentWords();
+    elements.wordCount.textContent = t('setup.countWords', { n: words.length });
     elements.wordList.replaceChildren();
-    if (!state.words.length) {
+    if (!words.length) {
         const empty = document.createElement('li');
         empty.className = 'empty-message';
         empty.textContent = t('setup.noWords');
         elements.wordList.appendChild(empty);
     }
-    state.words.forEach((word, index) => {
+    words.forEach((word, index) => {
         const row = listRow(
             wordLabel(word),
             dragHandle(elements.wordList, index, moveWord, wordLabel(word)),
-            [iconButton('✕', 'setup.remove', () => removeWord(word.id))],
+            [
+                iconButton('✎', 'setup.rename', () => renameWord(word.id)),
+                iconButton('✕', 'setup.remove', () => removeWord(word.id)),
+            ],
         );
         const total = wordTotal(word.id);
         if (total) {
@@ -628,13 +697,33 @@ function moveSpeaker(from, to) {
     return commitMove(state.speakers, from, to);
 }
 
+// The rows being dragged are one language's words, but they live scattered
+// through a list that holds both. So the move is made on what is on screen and
+// written back into the places those words already occupied: the other
+// language keeps its own order, untouched.
 function moveWord(from, to) {
-    return commitMove(state.words, from, to);
+    const visible = currentWords();
+    if (to < 0 || to >= visible.length || to === from) return false;
+    const slots = [];
+    const lang = uiLang();
+    state.words.forEach((word, index) => { if (word.lang === lang) slots.push(index); });
+    const moved = visible.slice();
+    const [item] = moved.splice(from, 1);
+    moved.splice(to, 0, item);
+    slots.forEach((slot, index) => { state.words[slot] = moved[index]; });
+    saveMeeting();
+    renderSetup();
+    return true;
 }
 
 function addSpeaker() {
     const name = elements.speakerInput.value.trim();
-    if (!name) return;
+    // Pressing Add on an empty field used to do nothing at all, which reads as
+    // a broken button rather than as a question that was never answered.
+    if (!name) {
+        showNote(elements.speakerInput, t('setup.emptyName'));
+        return;
+    }
     state.speakers.push({ id: newId('s'), name });
     if (!state.currentSpeakerId) state.currentSpeakerId = state.speakers[0].id;
     elements.speakerInput.value = '';
@@ -644,13 +733,15 @@ function addSpeaker() {
 
 function addWord() {
     const text = elements.wordInput.value.trim();
-    if (!text) return;
-    const exists = state.words.some((word) => wordLabel(word).toLowerCase() === text.toLowerCase());
-    if (exists) {
+    if (!text) {
+        showNote(elements.wordInput, t('setup.emptyWord'));
+        return;
+    }
+    if (wordExists(text, uiLang())) {
         showNote(elements.wordInput, t('setup.duplicate'));
         return;
     }
-    state.words.push({ id: newId('w'), en: text, ar: text, custom: true });
+    state.words.push({ id: newId('w'), lang: uiLang(), text });
     elements.wordInput.value = '';
     saveMeeting();
     renderSetup();
@@ -669,6 +760,57 @@ function showNote(field, message) {
     note.textContent = message;
     clearTimeout(note.dataset.timer);
     note.dataset.timer = String(setTimeout(() => note.remove(), 2500));
+}
+
+// Within one language only: the Arabic «و» and the English "And" are two
+// different buttons, not the same word twice.
+function wordExists(text, lang, exceptId) {
+    const key = text.toLowerCase();
+    return state.words.some((word) => word.lang === lang && word.id !== exceptId
+        && word.text.toLowerCase() === key);
+}
+
+// Renaming keeps the record and only changes what it is called, so every
+// number counted against it stays exactly where it was. That is the whole
+// point: getting a name wrong in the first minute should not cost a meeting.
+async function renameSpeaker(speakerId) {
+    const speaker = findSpeaker(speakerId);
+    if (!speaker) return;
+    const name = await askText({
+        title: t('edit.speakerTitle'),
+        value: speaker.name,
+        maxlength: 40,
+        // Two speakers may share a name -- a room sometimes holds two Omars --
+        // so the only answer refused here is no answer at all.
+        check: (value) => (value ? '' : t('setup.emptyName')),
+    });
+    if (name === null || name === speaker.name) return;
+    speaker.name = name;
+    saveMeeting();
+    renderSetup();
+    renderCount();
+    renderReport();
+}
+
+async function renameWord(wordId) {
+    const word = findWord(wordId);
+    if (!word) return;
+    const text = await askText({
+        title: t('edit.wordTitle'),
+        value: word.text,
+        maxlength: 24,
+        check: (value) => {
+            if (!value) return t('setup.emptyWord');
+            if (wordExists(value, word.lang, word.id)) return t('setup.duplicate');
+            return '';
+        },
+    });
+    if (text === null || text === word.text) return;
+    word.text = text;
+    saveMeeting();
+    renderSetup();
+    renderCount();
+    renderReport();
 }
 
 async function removeSpeaker(speakerId) {
@@ -815,12 +957,13 @@ function emptyReport(listEl) {
 }
 
 function renderWordRows() {
+    const words = reportWords();
     elements.reportList.replaceChildren();
-    if (!state.words.length || !state.speakers.length) {
+    if (!words.length || !state.speakers.length) {
         emptyReport(elements.reportList);
         return;
     }
-    state.words.forEach((word) => {
+    words.forEach((word) => {
         const lines = state.speakers
             .map((speaker) => ({ label: speaker.name, n: countOf(speaker.id, word.id) }))
             .filter((line) => line.n > 0);
@@ -832,7 +975,7 @@ function renderWordRows() {
 
 function renderSpeakerRows() {
     elements.reportPeople.replaceChildren();
-    if (!state.words.length || !state.speakers.length) {
+    if (!reportWords().length || !state.speakers.length) {
         emptyReport(elements.reportPeople);
         return;
     }
@@ -911,12 +1054,21 @@ function readArchivedSpeakers(lines) {
 function readArchivedWords(lines) {
     if (!Array.isArray(lines)) return [];
     return lines
-        .filter((line) => line && typeof line.en === 'string' && Number(line.n) > 0)
-        .map((line) => ({
-            en: line.en,
-            ar: typeof line.ar === 'string' ? line.ar : line.en,
-            n: Math.floor(Number(line.n)),
-        }));
+        .filter((line) => line && Number(line.n) > 0
+            && (typeof line.text === 'string' || typeof line.en === 'string'))
+        .map((line) => {
+            const n = Math.floor(Number(line.n));
+            if (typeof line.text === 'string') return { text: line.text, n };
+            return { en: line.en, ar: typeof line.ar === 'string' ? line.ar : line.en, n };
+        });
+}
+
+// A word is filed under the label it was counted with. Meetings filed before
+// the lists were split carry both labels instead, and those go on following
+// the language, exactly as they did on the day.
+function archivedLabel(line) {
+    if (typeof line.text === 'string') return line.text;
+    return line[uiLang()] || line.en;
 }
 
 function saveHistory() {
@@ -940,7 +1092,7 @@ function archiveMeeting() {
         // A word nobody said is the opposite — nothing to record.
         speakers: state.speakers.map((speaker) => ({ name: speaker.name, n: speakerTotal(speaker.id) })),
         words: state.words
-            .map((word) => ({ en: word.en, ar: word.ar, n: wordTotal(word.id) }))
+            .map((word) => ({ text: word.text, n: wordTotal(word.id) }))
             .filter((line) => line.n > 0),
     };
 }
@@ -1018,7 +1170,7 @@ function historyRow(meeting) {
 
     row.append(
         historyGroup(t('report.bySpeaker'), meeting.speakers.map((line) => ({ label: line.name, n: line.n }))),
-        historyGroup(t('report.byWord'), meeting.words.map((line) => ({ label: wordLabel(line), n: line.n }))),
+        historyGroup(t('report.byWord'), meeting.words.map((line) => ({ label: archivedLabel(line), n: line.n }))),
     );
     return row;
 }
@@ -1066,6 +1218,50 @@ function settleConfirm(answer) {
     if (resolve) resolve(answer);
 }
 
+/* ------------------------------------------------------------------ editing */
+
+let promptResolve = null;
+let promptCheck = null;
+
+// The same question as askConfirm with a line to type in: it hands back the
+// text, or null when the user backs out. `check` returns why a value cannot be
+// used, and the dialog stays open on it -- an answer that is refused must not
+// take the question away with it, or there is nothing left to correct.
+function askText({ title, value, maxlength, check }) {
+    elements.promptTitle.textContent = title;
+    elements.promptInput.maxLength = maxlength;
+    elements.promptInput.value = value;
+    promptCheck = check || (() => '');
+    showPromptError('');
+    elements.prompt.showModal();
+    elements.promptInput.select();
+    return new Promise((resolve) => { promptResolve = resolve; });
+}
+
+function showPromptError(message) {
+    elements.promptError.textContent = message;
+    elements.promptError.hidden = !message;
+}
+
+function submitPrompt() {
+    const value = elements.promptInput.value.trim();
+    const problem = promptCheck ? promptCheck(value) : '';
+    if (problem) {
+        showPromptError(problem);
+        elements.promptInput.focus();
+        return;
+    }
+    settlePrompt(value);
+}
+
+function settlePrompt(answer) {
+    if (elements.prompt.open) elements.prompt.close();
+    const resolve = promptResolve;
+    promptResolve = null;
+    promptCheck = null;
+    if (resolve) resolve(answer);
+}
+
 /* --------------------------------------------------------------- app set-up */
 
 function cacheElements() {
@@ -1105,6 +1301,11 @@ function cacheElements() {
         confirmTitle: 'confirm-title',
         confirmText: 'confirm-text',
         confirmOk: 'confirm-ok',
+        prompt: 'prompt',
+        promptTitle: 'prompt-title',
+        promptInput: 'prompt-input',
+        promptError: 'prompt-error',
+        promptOk: 'prompt-ok',
         installBtn: 'install-btn',
         installHint: 'install-hint',
         helpBtn: 'help-btn',
@@ -1187,9 +1388,26 @@ function setupEventListeners() {
         settleConfirm(false);
     });
 
+    elements.promptOk.addEventListener('click', submitPrompt);
+    document.getElementById('prompt-cancel').addEventListener('click', () => settlePrompt(null));
+    elements.promptInput.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        // The field is alone in the dialog, so Enter means "that is my answer"
+        event.preventDefault();
+        submitPrompt();
+    });
+    // Typing is the user answering the complaint: it goes as they do
+    elements.promptInput.addEventListener('input', () => showPromptError(''));
+    elements.prompt.addEventListener('close', () => {
+        if (elements.prompt.open) return;
+        settlePrompt(null);
+    });
+
     if (window.I18N) {
         window.I18N.onChange(() => {
-            // Labels change, counts do not
+            // The words are a different list in each language, so this is not
+            // only a change of labels: the grid and the setup list are rebuilt
+            // from the other language's words. The counts stay where they are.
             renderCount();
             renderSetup();
             renderReport();
@@ -1246,6 +1464,10 @@ function setupInstall() {
 function init() {
     cacheElements();
     state = readMeeting();
+    // Written straight back, because reading can migrate: a meeting saved
+    // before the word lists were split is converted as it is read, and the
+    // conversion must not have to happen again on the next visit.
+    saveMeeting();
     past = readHistory();
     markMeeting();
     document.getElementById('timer-link').href = TIMER_URL;

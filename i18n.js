@@ -59,6 +59,12 @@
             'setup.remove': 'Remove',
             'setup.rename': 'Rename',
             'setup.duplicate': 'That is already on the list.',
+            'setup.rename': 'Edit',
+            'setup.emptyName': 'Type a name first.',
+            'setup.emptyWord': 'Type a word first.',
+            'edit.speakerTitle': 'Edit the name',
+            'edit.wordTitle': 'Edit the word',
+            'edit.save': 'Save',
 
             'report.title': 'Report',
             'report.note': 'Tap a word to see who used it.',
@@ -121,7 +127,7 @@
             'tour.views.setup': 'the speakers and the words',
             'tour.views.report': 'the numbers, at the end',
             'tour.setup.title': 'Set up the meeting',
-            'tour.setup.text': 'Add the speakers, and the words your club actually says. The order here is the order of the buttons.',
+            'tour.setup.text': 'Add the speakers, and the words your club actually says. The order here is the order of the buttons. ✎ fixes a name you got wrong, without losing a single count. The words are this language\'s own: what you add in English stays in English.',
             'tour.history.title': 'Nothing is lost',
             'tour.history.text': 'New meeting files this one here before it clears, so last week is still here to read. Only the word buttons carry over; the speakers are this week\'s. Delete a meeting with ✕.',
             'tour.report.title': 'The report',
@@ -206,6 +212,12 @@
             'setup.remove': 'حذف',
             'setup.rename': 'إعادة تسمية',
             'setup.duplicate': 'موجودة في القائمة بالفعل.',
+            'setup.rename': 'تعديل',
+            'setup.emptyName': 'اكتب الاسم أولًا.',
+            'setup.emptyWord': 'اكتب الكلمة أولًا.',
+            'edit.speakerTitle': 'تعديل الاسم',
+            'edit.wordTitle': 'تعديل الكلمة',
+            'edit.save': 'حفظ',
 
             'report.title': 'التقرير',
             'report.note': 'اضغط على الكلمة لتعرف مَن استخدمها.',
@@ -268,7 +280,7 @@
             'tour.views.setup': 'المتحدثون والكلمات',
             'tour.views.report': 'الأرقام، في الآخر',
             'tour.setup.title': 'جهّز الاجتماع',
-            'tour.setup.text': 'أضف المتحدثين، والكلمات اللي ناديك بيقولها فعلًا. الترتيب هنا هو ترتيب الأزرار.',
+            'tour.setup.text': 'أضف المتحدثين، والكلمات اللي ناديك بيقولها فعلًا. الترتيب هنا هو ترتيب الأزرار. وزرار ✎ بيصلّح اسم غلط من غير ما يضيع رقم واحد. والكلمات لكل لغة قايمتها: اللي تضيفه بالعربي يفضل عربي.',
             'tour.history.title': 'لا شيء يضيع',
             'tour.history.text': 'زر «اجتماع جديد» يحفظ هذا الاجتماع هنا قبل أن يمسحه، فاجتماع الأسبوع الماضي يظل موجودًا للقراءة. تبقى أزرار الكلمات وحدها، أما المتحدثون فهم متحدثو هذا الأسبوع. وللحذف اضغط ✕.',
             'tour.report.title': 'التقرير',
@@ -391,6 +403,9 @@
 
     window.I18N = {
         t,
+        // The word lists are seeded one per language, and app.js must not keep
+        // its own copy of this list to do it with
+        langs: LANGS.slice(),
         get lang() { return lang; },
         get dir() { return DIR[lang]; },
         set,

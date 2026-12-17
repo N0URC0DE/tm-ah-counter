@@ -130,6 +130,31 @@ want when the meeting is running in order.
 - They wrap onto another line rather than scrolling sideways. A speaker hidden
   past an edge is a speaker you will not reach while they are talking.
 
+### Words and names (`currentWords` / `askText` in `app.js`)
+
+**Each language holds its own word list.** They start from the same nine words
+and part there: `defaultWords()` seeds one list per language in `I18N.langs`,
+and from then on adding, editing, reordering and deleting act on the language
+on screen only. Nothing is ever translated for the user — a word typed in
+Arabic is an Arabic word — and nothing re-seeds a list that was emptied on
+purpose, which is a promise `readMeeting()` keeps by trusting an empty array.
+
+Both lists live in one `state.words` array, filtered by `lang` on the way out.
+That is why `moveWord()` cannot simply splice: it reorders what is on screen
+and writes it back into the slots those words already occupied, leaving the
+other language's order alone.
+
+**Renaming is the point of the ✎ button, and it never costs a count.** The id
+stays, only the label changes, so the report, the circles and the chips all
+follow. Speakers may share a name; words may not repeat inside one language
+(`wordExists()`), and the check skips the word being edited, or correcting a
+typo would be refused as a duplicate of itself.
+
+`askText()` is `askConfirm()` with a line to type in. Its `check` returns why a
+value cannot be used and the dialog **stays open** on it — closing would leave
+nothing to correct — and typing clears the complaint. Escape, Cancel and the
+late `close` event all mean no answer, so they resolve `null`.
+
 ### Past meetings (`archiveMeeting` / `renderHistory` in `app.js`)
 
 Modelled on the Timer's Session History, at the user's request. It sits at the
@@ -258,7 +283,7 @@ The meeting being counted, one record in `localStorage` under
 ```js
 {
   speakers: [{ id, name }],            // meeting order
-  words:    [{ id, en, ar, custom }],  // button order
+  words:    [{ id, lang, text }],      // button order, both languages
   counts:   { [speakerId]: { [wordId]: n } },
   taps:     [{ speakerId, wordId }],   // ordered; undo pops the last
   currentSpeakerId,
@@ -268,8 +293,19 @@ The meeting being counted, one record in `localStorage` under
 
 - `counts` is the fast read; `taps` is the history that makes undo exact. They
   are kept in step by `tapWord()` and `undoLastTap()` — nothing else writes both.
-- **Built-in words carry both labels** and follow the language. A word the user
-  types is one string stored in `en` and `ar` alike, shown as typed either way.
+- **One word list per language, in one array.** `lang` says which list a word
+  belongs to; `currentWords()` is what the setup rows and the counting grid
+  read. The nine built-ins are seeded once for every language in `I18N.langs`,
+  with ids like `ar-ah`, and after that the lists never meet: adding or editing
+  in Arabic touches nothing in English.
+- **Counts are per word, so they are per language too.** Counting in Arabic and
+  then switching to English shows English buttons at zero. That is the price of
+  separate lists; `reportWords()` pays what it can by keeping any counted word
+  in the report whatever language is on screen.
+- **A word saved before the split carried both labels.** `readWords()` gives
+  each language its own copy and leaves the id with the copy in the language on
+  screen, so the counts do not move. `init()` saves straight after reading, so
+  the conversion happens once.
 - `readMeeting()` is the only reader. It survives corrupted JSON, drops counts
   and taps that point at speakers or words no longer there, and falls back to a
   usable meeting rather than leaving the app broken mid-meeting.
@@ -280,14 +316,15 @@ Meetings already finished, under `ahcounter_history`, newest first:
   id,                            // the meeting's startedAt, as a string
   at,                            // when it began
   speakers: [{ name, n }],       // everyone on the list, zeros included
-  words:    [{ en, ar, n }]      // only the words actually heard
+  words:    [{ text, n }]        // only the words actually heard
 }]
 ```
 
 - **Names, not ids.** The word buttons stay behind for the next meeting, so a
   word renamed or removed later would otherwise rewrite what last week's report
-  says. A word keeps both labels, so a meeting filed in Arabic still reads in
-  English afterwards. The speakers are gone from `state` the moment the meeting
+  says. A word is filed under the label it was counted with. Meetings filed
+  before the lists were split hold `{ en, ar, n }` instead and go on following
+  the language; `archivedLabel()` reads both shapes. The speakers are gone from `state` the moment the meeting
   is filed, so the archive is the only place their names still exist.
 - **A separate key on purpose.** The meeting is written whole on every tap;
   the archive is not, and a damaged archive must not be able to stop a meeting
@@ -309,12 +346,28 @@ Meetings already finished, under `ahcounter_history`, newest first:
 - Switching speakers, theme or language never mutates counts.
 - **Reordering never mutates counts.** Counts and taps are held against each
   record's `id`, so a word keeps its number wherever it lands.
+- **Renaming never mutates counts either,** for the same reason: `renameSpeaker`
+  and `renameWord` change `name` / `text` and nothing else. Getting a name wrong
+  in the first minute must not cost the meeting.
+- **A list emptied on purpose stays empty.** `readMeeting()` does not check
+  `saved.words.length` before trusting it — that check is what used to hand the
+  nine defaults back to somebody who had just deleted every one of them.
+- **Words may not repeat inside one language;** speakers may repeat freely.
+  `wordExists()` is the one place that decides, for adding and editing alike.
+- **Reordering stays inside one language.** `moveWord()` works on the visible
+  rows and writes them back into the slots they already held.
 - **A finished meeting is read-only.** Nothing is ever counted into an archived
   meeting, and nothing but `renderHistory()` and `removeMeeting()` touches it.
 - **`renderSetup()` never rebuilds the archive.** A past meeting the user has
   opened must survive adding a speaker on the same screen.
 - Removing a speaker or a word asks first and says what data goes with it
   (`askConfirm()`); Escape counts as No.
+- **A refused answer leaves the question up.** `askText()` keeps the dialog open
+  and shows why, because a dialog that closes on a bad value leaves nothing to
+  correct. Both dialogs guard their `close` event with `if (open) return`: the
+  event lands a task late, and would otherwise answer the next question.
+- **No press is silently ignored.** Add with an empty field says so under the
+  field (`showNote()`) rather than doing nothing, which reads as a dead button.
 - Counts are integers, never negative (`addCount()` clamps and deletes zeros).
 - Speaker names and custom words reach the page through `textContent` only.
 - The app plays no sound in any state.
@@ -380,7 +433,7 @@ rest of the app works from `file://`.
       the top and bottom edges (the in-app browser sends mouse events only, so
       neither path can be driven here)
 - [✓] Removing a speaker or word, and New meeting, confirm first and say what goes
-- [✓] New meeting clears counts and taps, keeps speakers and words
+- [✓] New meeting clears the speakers, counts and taps, and keeps the words
 - [✓] Theme: with nothing saved it follows the device on load; one press flips
   to the opposite of what is showing and survives reload
 - [ ] Theme follows the device **while open** (the in-app browser's colour-scheme
@@ -415,6 +468,26 @@ rest of the app works from `file://`.
       each disables itself when it would change nothing
 - [✓] Past meetings: the ✕ keeps 18px from the total, and at 320px the row
       still does not overflow — only the English heading takes a second line
+- [✓] Words: each language has its own list; a word added or edited in one does
+      not appear in the other, and both survive a reload
+- [✓] Words: deleting them all leaves them deleted — the nine defaults do not
+      come back on the next load
+- [✓] Words: a duplicate is refused in the same language only, on adding and on
+      editing, and editing a word to its own text is not a duplicate
+- [✓] Words: reordering one language leaves the other's order untouched
+- [✓] Editing: ✎ opens a filled field with the text selected; Save, Enter,
+      Cancel and Escape all do what they say, and nothing is lost either way
+- [✓] Editing: an empty or duplicate value keeps the dialog open with the
+      reason under the field, and typing clears it
+- [✓] Editing a speaker updates the setup row, the name and circle on the
+      counting screen and both halves of the report, with every count intact
+- [✓] Adding with an empty field says so under the field instead of doing nothing
+- [✓] A meeting saved by the previous version opens with its counts intact, its
+      words split one per language, and is written back in the new shape once
+- [✓] A meeting counted in one language still shows those words, with their
+      numbers, in the report read in the other
+- [✓] The ✎ and ✕ keep 8px between them, and the row does not overflow at
+      320px in either language
 - [✓] Briefing: four slides, live word list, arrow keys page through
 - [✓] The app plays no sound in any state
 - [✓] The Timer link opens the Timer app
@@ -446,8 +519,9 @@ rest of the app works from `file://`.
 `TIMER_URL` at the top of `app.js`.
 
 ### Add a language
-Add its code to `LANGS` and `DIR` in `i18n.js`, a `lang.<code>` string and a
-block in `STRINGS`, and a label field on every entry of `BUILT_IN_WORDS`. The
+Add its code to `LANGS` and `DIR` in `i18n.js` (`I18N.langs` publishes it, and
+`defaultWords()` seeds a word list from it), a `lang.<code>` string and a block
+in `STRINGS`, and a label field on every entry of `BUILT_IN_WORDS`. The
 app's own name is a proper name: it stays in English in every language.
 
 ---
