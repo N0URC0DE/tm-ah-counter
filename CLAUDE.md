@@ -137,8 +137,12 @@ bottom of **Setup**, under the New meeting button that fills it — not in the
 report, which is for the meeting being counted now.
 
 - `newMeeting()` files the meeting before it clears it, and only when something
-  was counted. The question it asks says which of the two is about to happen:
-  claiming to file an empty meeting would be a lie.
+  was counted. **It clears the speakers too** — they are this week's, while the
+  words are the club's — so the archive is the only copy of who was there.
+- **An uncounted meeting is asked about twice.** Clearing is normally safe
+  because everything lands in the archive first; with nothing counted that
+  safety net is not there, so the app says so in its own question before it
+  asks the one that clears.
 - A filed meeting is a `details` row built like a report row, because it is
   one — same `linesList()`, same open/close buttons. Both readings live in the
   one row, so each carries a small heading of its own.
@@ -280,10 +284,11 @@ Meetings already finished, under `ahcounter_history`, newest first:
 }]
 ```
 
-- **Names, not ids.** The speakers and the word buttons stay behind for the
-  next meeting, so one renamed or removed next week would otherwise rewrite
-  what last week's report says. A word keeps both labels, so a meeting filed in
-  Arabic still reads in English afterwards.
+- **Names, not ids.** The word buttons stay behind for the next meeting, so a
+  word renamed or removed later would otherwise rewrite what last week's report
+  says. A word keeps both labels, so a meeting filed in Arabic still reads in
+  English afterwards. The speakers are gone from `state` the moment the meeting
+  is filed, so the archive is the only place their names still exist.
 - **A separate key on purpose.** The meeting is written whole on every tap;
   the archive is not, and a damaged archive must not be able to stop a meeting
   that is running. `readHistory()` returns `[]` rather than throwing.
@@ -386,9 +391,12 @@ rest of the app works from `file://`.
       screen, with the setup screen never yet drawn
 - [✓] Walkthrough: the app stays usable underneath, Escape closes it, and
       switching language mid-tour redraws the step
-- [✓] Past meetings: New meeting files the meeting, clears the counts, and the
-      filed row shows the date, how many spoke, the total, and both readings;
-      newest first; survives a reload
+- [✓] Past meetings: New meeting files the meeting, clears the speakers and the
+      counts, keeps the words, and the filed row shows the date, how many
+      spoke, the total, and both readings; newest first; survives a reload
+- [✓] New meeting with nothing counted: two questions in a row, the second one
+      stays up (a dialog's `close` event lands a task late — see `askConfirm`);
+      No or Escape at either one changes nothing
 - [✓] Past meetings: an empty meeting files nothing, and the question says so
       rather than promising to file it
 - [✓] Past meetings: ✕ asks first, Escape and Cancel delete nothing, the press

@@ -710,14 +710,25 @@ async function removeWord(wordId) {
 }
 
 async function newMeeting() {
-    // Asked two different ways, because two different things happen: with
-    // counts on the board the meeting is filed before it is cleared, and with
-    // none there is nothing to file, which the question should not pretend.
     const total = grandTotal();
+
+    // Nothing counted means nothing is filed, and a meeting that is not filed
+    // is a meeting that is gone. That is worth saying on its own, before the
+    // question that does the clearing — which otherwise reads as safe,
+    // because every other time it is.
+    if (!total) {
+        const go = await askConfirm({
+            title: t('confirm.emptyTitle'),
+            text: t('confirm.emptyText'),
+            okLabel: t('confirm.emptyOk'),
+        });
+        if (!go) return;
+    }
+
     const ok = await askConfirm({
         title: t('confirm.newMeetingTitle'),
-        text: total ? t('confirm.newMeetingText', { n: total }) : t('confirm.newMeetingEmpty'),
-        okLabel: total ? t('confirm.newMeetingOk') : t('confirm.newMeetingEmptyOk'),
+        text: total ? t('confirm.newMeetingText', { n: total }) : t('confirm.clearText'),
+        okLabel: total ? t('confirm.newMeetingOk') : t('confirm.clearOk'),
     });
     if (!ok) return;
 
@@ -726,10 +737,14 @@ async function newMeeting() {
         saveHistory();
     }
 
+    // Everything the meeting was, except the buttons. The speakers are this
+    // week's and the words are the club's: next week brings other people and
+    // the same habits, so keeping the names would only mean deleting them.
+    state.speakers = [];
     state.counts = {};
     state.taps = [];
     state.startedAt = Date.now();
-    state.currentSpeakerId = state.speakers.length ? state.speakers[0].id : null;
+    state.currentSpeakerId = null;
     saveMeeting();
     renderSetup();
     renderHistory();
@@ -1162,8 +1177,15 @@ function setupEventListeners() {
 
     elements.confirmOk.addEventListener('click', () => settleConfirm(true));
     document.getElementById('confirm-cancel').addEventListener('click', () => settleConfirm(false));
-    // Escape closes the dialog: that is a No, not a silent hang
-    elements.confirm.addEventListener('close', () => settleConfirm(false));
+    // Escape closes the dialog: that is a No, not a silent hang. But a close
+    // event is delivered in a later task than the close itself, so when one
+    // answer leads straight to the next question this event arrives with that
+    // next question already on screen — and would answer it No before it has
+    // been read. A dialog that is open again is a dialog nobody dismissed.
+    elements.confirm.addEventListener('close', () => {
+        if (elements.confirm.open) return;
+        settleConfirm(false);
+    });
 
     if (window.I18N) {
         window.I18N.onChange(() => {

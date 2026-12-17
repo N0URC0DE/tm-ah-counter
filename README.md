@@ -27,11 +27,15 @@ works with the keyboard: focus it and use the arrow keys.
 Press a speaker's row to jump straight to counting for them.
 
 At the bottom of this screen, **New meeting** files the meeting you have just
-finished under **Past meetings** and then clears the counts for the next one.
-The speakers and the word buttons stay, so a club that meets every week sets up
-once. Open any past meeting to read its numbers again — by speaker and by word,
-exactly as the report showed them on the day — or delete one with ✕. If nothing
-was counted, nothing is filed.
+finished under **Past meetings** and then clears everything of it: the speakers
+and their counts. Only the word buttons stay, because those are your club's
+habits, not this week's agenda. Open any past meeting to read its numbers again
+— by speaker and by word, exactly as the report showed them on the day — or
+delete one with ✕.
+
+If nothing was counted there is nothing to file, so the app says so and asks
+twice before it clears: once that the meeting will not be kept, and again
+before the list goes.
 
 ### 2. Count
 
