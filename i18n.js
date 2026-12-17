@@ -68,8 +68,8 @@
             'report.byWord': 'By word',
             'report.bySpeaker': 'By speaker',
             'report.bySpeakerNote': 'Tap a speaker to see their words.',
-            'report.openAll': 'Open all',
-            'report.closeAll': 'Close all',
+            'report.expandAll': 'Expand all',
+            'report.collapseAll': 'Collapse all',
             'report.speakerEmpty': 'Nothing counted for them.',
 
             'confirm.cancel': 'Cancel',
@@ -201,8 +201,8 @@
             'report.byWord': 'لكل كلمة',
             'report.bySpeaker': 'لكل متحدث',
             'report.bySpeakerNote': 'اضغط على المتحدث لتعرف كلماته.',
-            'report.openAll': 'افتح الكل',
-            'report.closeAll': 'أغلق الكل',
+            'report.expandAll': 'توسيع الكل',
+            'report.collapseAll': 'طيّ الكل',
             'report.speakerEmpty': 'لم يُحسب له شيء.',
 
             'confirm.cancel': 'إلغاء',
