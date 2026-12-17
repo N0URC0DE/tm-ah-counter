@@ -1,5 +1,7 @@
 # Toastmasters Ah-Counter
 
+**[ah-counter.nourcode.com](https://ah-counter.nourcode.com/)**
+
 A counting app for the Toastmasters **Ah-Counter** role. One job: let you tap a
 count **without looking at the screen**, while you are listening.
 
@@ -62,8 +64,10 @@ too, except that the service worker (offline support) needs a real server.
 
 It is a folder of static files — no backend, no build.
 
-- **GitHub Pages** — push the folder and turn Pages on for the branch. Add a
-  `CNAME` file holding your domain if you want one.
+- **GitHub Pages** — push the folder and turn Pages on for the branch. This
+  app runs that way, from `main` at the domain in `CNAME`. Set a custom domain
+  from the Pages settings rather than writing `CNAME` by hand: GitHub commits
+  the file itself, and point a DNS `CNAME` record at `<user>.github.io`.
 - **Netlify / Vercel** — drop the folder in; there is nothing to configure.
 
 Over HTTPS (or on `localhost`) the app registers a service worker and from then

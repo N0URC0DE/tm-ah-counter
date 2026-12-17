@@ -7,6 +7,9 @@ filler words per speaker during a meeting and read the numbers out at the end.
 No framework, no build step, no backend.
 
 **Status:** Complete — counting, setup, report, two languages, offline install.
+**Live:** <https://ah-counter.nourcode.com> — GitHub Pages from `main` of
+`N0URC0DE/tm-ah-counter`. A push to `main` is a deploy; the `CNAME` file is
+GitHub's own, written by the Pages settings, so leave it alone.
 **Companion app:** the Toastmasters Timer. They are separate apps that only
 link to each other; nothing is shared between them.
 
@@ -259,9 +262,10 @@ rest of the app works from `file://`.
       the walkthrough when it is not, and the walkthrough step names whichever
       is on show
 - [✓] Works offline after one online visit — the worker registers, precaches all
-      13 shell entries, and the app loads with the server stopped (checked in
-      Chrome; service workers do not register in the in-app browser preview,
-      where the Timer app fails the same way, so test this in a real browser)
+      13 shell entries, and the app loads with the network gone. Checked both
+      locally and on the live site, in real Chrome with DNS resolution blocked;
+      service workers do not register in the in-app browser preview, where the
+      Timer app fails the same way, so test this in a real browser
 - [ ] Install on a real Android phone and iPhone
 
 ---
