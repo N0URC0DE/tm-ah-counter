@@ -110,6 +110,22 @@ There are no up/down buttons: moving a word nine places meant nine taps.
   and the focus follows it into its new place. That is the keyboard and
   assistive-tech path, and it replaces what the two buttons used to do.
 
+### Opening a speaker (`openSpeaker` in `app.js`)
+A speaker's row in the setup list is a button: pressing it makes them the
+current speaker and goes straight to the counting screen. During a meeting that
+is the short way to the person about to speak, instead of stepping through the
+list with the chevrons on the counting screen.
+
+- The button covers everything between the drag handle and the remove button,
+  so the target is the row and not the letters.
+- **The drag handle is not part of it.** A press on the handle that never moves
+  does nothing. Opening on a handle tap was tried and taken out: a drag that
+  falls short of the slop would have thrown you onto another screen.
+- A `›` at the end says the row opens something. It is a mirrored character,
+  so Arabic turns it round by itself — do not swap it in code as well.
+- Filler words have no such button. Their rows are plain text, because there is
+  nothing for them to open.
+
 ### Language (`i18n.js`)
 - Loaded in `<head>` **before** `theme.js` and before any paint: it sets `lang`
   and `dir` on `<html>`, so Arabic never flashes left-to-right.
@@ -257,6 +273,10 @@ rest of the app works from `file://`.
 - [✓] Language toggle: Arabic fully RTL, English fully LTR, choice survives reload
 - [✓] Language switch keeps all counts
 - [✓] Speaker arrows point the right way in both directions
+- [✓] Pressing a speaker's row opens the counting screen on them, keeps every
+      count, and survives a reload; the keyboard reaches the row the same way
+- [✓] A press on a drag handle opens nothing, and a drag opens nothing either
+- [✓] Filler-word rows have no chevron and do nothing when pressed
 - [✓] Dragging a handle reorders speakers and words, by mouse, in both
       languages; the order survives a reload and drives the counting tiles
 - [✓] A drag that crosses several rows lands where it was dropped, and the

@@ -302,17 +302,37 @@ function updateCounts() {
 
 /* ----------------------------------------------------------- setup rendering */
 
-function listRow(label, handle, controls) {
+function listRow(label, handle, controls, open) {
     const item = document.createElement('li');
     item.className = 'row-item';
     const text = document.createElement('span');
     text.className = 'row-label';
     text.textContent = label;
+    // A row that opens something wraps its text in a button that fills the
+    // whole width, so the target is the row rather than the letters, and the
+    // keyboard and assistive tech reach it as the control it is.
+    let body = text;
+    if (open) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'row-open';
+        const chevron = document.createElement('span');
+        chevron.className = 'row-chevron';
+        // A mirrored character: Arabic turns it the other way by itself, so
+        // it must not be swapped here as well
+        chevron.textContent = '›';
+        chevron.setAttribute('aria-hidden', 'true');
+        button.append(text, chevron);
+        button.title = open.title;
+        button.setAttribute('aria-label', open.title);
+        button.addEventListener('click', open.run);
+        body = button;
+    }
     const actions = document.createElement('span');
     actions.className = 'row-actions';
     controls.forEach((control) => actions.appendChild(control));
     // The handle leads the row, so it sits at the side the language reads from
-    item.append(handle, text, actions);
+    item.append(handle, body, actions);
     return item;
 }
 
@@ -441,7 +461,9 @@ function startDrag(event, handle, listEl, from, moveBy) {
         row.style.transform = '';
         row.classList.remove('row-dragging');
         listEl.classList.remove('row-list-dragging');
-        if (!dragging) return;          // a press that never travelled is not a drag
+        // A press that never travelled is not a drag, and the handle does
+        // nothing else: opening a speaker belongs to the rest of the row.
+        if (!dragging) return;
         const to = Array.prototype.indexOf.call(listEl.children, row);
         if (keep && to !== from) moveBy(from, to);
         else renderSetup();             // redraw from the meeting, order unchanged
@@ -476,6 +498,10 @@ function renderSetup() {
             speaker.name,
             dragHandle(elements.speakerList, index, moveSpeaker, speaker.name),
             [iconButton('✕', 'setup.remove', () => removeSpeaker(speaker.id))],
+            {
+                title: t('setup.openSpeaker', { name: speaker.name }),
+                run: () => openSpeaker(speaker.id),
+            },
         );
         const total = speakerTotal(speaker.id);
         if (total) {
@@ -521,6 +547,15 @@ function commitMove(list, from, to) {
     saveMeeting();
     renderSetup();
     return true;
+}
+
+// Tapping a speaker in the setup list is the short way back to counting: they
+// become the current speaker and the counting screen opens on them.
+function openSpeaker(speakerId) {
+    if (!findSpeaker(speakerId)) return;
+    state.currentSpeakerId = speakerId;
+    saveMeeting();
+    showView('count');
 }
 
 function moveSpeaker(from, to) {

@@ -24,6 +24,8 @@ handle to reorder them — the order here is the order of the buttons you will b
 tapping, so put what you hear most where your thumb already is. The same handle
 works with the keyboard: focus it and use the arrow keys.
 
+Press a speaker's row to jump straight to counting for them.
+
 ### 2. Count
 
 The current speaker's name is at the top, with an arrow on each side to move
