@@ -328,7 +328,10 @@ Meetings already finished, under `ahcounter_history`, newest first:
 ✅ **Commit locally** for history.
 ✅ **Version numbers** – `?v=N` query params in `index.html` for cache busting
 during development.
-ℹ️ **Favicon** – 👂 emoji as an inline SVG data URI in `index.html` (no file).
+ℹ️ **Favicon** – `icons/icon-192.png`, the same tally mark as the installed
+app. The browser tab and the home screen must never show two different icons, so
+the favicon is deliberately not its own artwork. No `?v=` on it: the file never
+changes, and `sw.js` already precaches that exact path.
 
 ---
 
